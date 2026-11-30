@@ -23,6 +23,10 @@ This file is maintained by Claude. Updates are typically triggered by the
 =/bx-status-update= slash command, after major interactions, or before a release.
 
 * Current State
+- 2026-11-30 (from a bisos-pip/b session): =lcnt-multimedia= and =lcnt-build-and-release= (the
+  audio of a document now in the build, =audioProc.spcs= replacing =mmUniteAudio.sh=), =lcnt-ttytex-authoring=
+  (look at changed frames; justified table cells) and =bs-blee-emacs-server= (the =/de/sys/lcnt= path for
+  "This File"). The record: the EmacsConf26 LCNT document's AI-WorkPlan 4.3 and bisos-pip/lcnt 4.16.
 - 2026-11-26 (from a bisos-pip/b session): every =<name>.here= in this repo is now =<name>.internal=
   (=.here= is an https-only gTLD in Chrome; bisos-pip/banna AI-WorkPlan.org Stage 4, banna's
   =tcpPorts.hereFqdn=). Text renamed, not tested here; AI-WorkPlan.org keeps =.here= as history.

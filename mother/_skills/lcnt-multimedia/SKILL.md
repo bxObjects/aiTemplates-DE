@@ -67,30 +67,47 @@ since the images are of the last PDF. (Found 2026-11-17, EmacsConf26.)
 ## Narration audio: text-to-speech and recordings (`audio/audioProc.spcs`)
 
 A frame's narration is its `\pnote`; Reveal plays `audio/<label>.mp3` (`\frameaudio` becomes
-`data-audio-src`). For a new document, plant the bisos.lcnt tool in the document's `audio/` (the older
-`audio/mmUniteAudio.sh` records straight into `<label>.wav` and is left for older documents):
+`data-audio-src`). The tool is bisos.lcnt's `audio/audioProc.spcs`; it replaces the Bash
+`audio/mmUniteAudio.sh` (seed `seedAudioProc.sh`), now obsolete. The build runs it:
+`lcntProc.sh -i beamerDerivedFullBuild` calls `vis_audioBuild` after the frame images, wherever
+`audio/audioProc.spcs` is planted, so on a new system that one command gives the narrated deck.
 
 ```bash
 lcntAudio-seed.cs -i audioPlant .      # audio/audioProc.spcs, .gitignore, ttsLexicon
 cd audio
-./audioProc.spcs -i narrationList      # frames, words, estimated time (140 words a minute)
-./audioProc.spcs -i ttsGenerate        # tts-<label>.*, changed frames only; links frames playing nothing
-./audioProc.spcs -i recordCmnds        # audacity commands for rec-<label>.wav; then -i recFinalize
-./audioProc.spcs -i audioSelect rec    # recordings where there are some, tts elsewhere
-./audioProc.spcs -i audioReport        # what plays per frame, stale recordings, total time
-./audioProc.spcs -i ttsClean           # delete what ttsGenerate makes again; recordings are kept
+./audioProc.spcs -i audioBuild         # all of it, incrementally; last line "audioBuild: ok|fail ..."
+./audioProc.spcs -i narrationList      # deck frames, words, estimated time; source labels not in the deck
+./audioProc.spcs -i narrationsExtract  # <label>.narr and narrations.txt, for a tele-prompter
+./audioProc.spcs -i recordCmnds        # where each recording goes (rec-<label>.mp3) and the export settings
+./audioProc.spcs -i audioSelect tts <label>   # switch one frame; audioSelect rec: recordings everywhere
+./audioProc.spcs -i audioReport        # what plays per frame, stale, recording format, total time
+./audioProc.spcs -i audioClean         # all that audioBuild makes again (ttsClean: the tts only)
+./audioProc.spcs -i audioOrphans       # files of labels no longer in the deck; --clean=tts deletes their tts
+./audioProc.spcs -i recImport          # once, for a document of mmUniteAudio.sh: <label>.wav into rec-
 ```
 
-- Two sources coexist: `tts-<label>.{mp3,length,textHash}` and `rec-<label>.{wav,mp3,length,textHash}`.
-  What plays, `<label>.mp3` and `<label>.length`, are relative links to one of them: switching a frame
-  is relinking, with no rebuild and no change to the player.
-- `.textHash` begins with the hash of the narration the audio was made from: a recording older than
-  its `\pnote` is reported stale. `.length` is milliseconds, no newline.
-- `ttsLexicon` (`term = spoken`) fixes pronunciation, for the tts only.
+- *The frames are the deck's*: `../disposition.gened/slideN/value`, in order, each label once (what
+  `beamerExternalExtensions.py` read from the Beamer `.snm`). The narration is the source's `\pnote`,
+  matched by label; a deck frame with no `\pnote` is listed "no narration", a source label not in the
+  deck is skipped and listed. No `disposition.gened`: the tool stops and names `beamerDerivedFullBuild`.
+- Two sources: `rec-<label>.{mp3,textHash,length}` (the recording; the mp3 is the original, exported once
+  from Audacity at 192 kbps CBR, 48 kHz, mono; there is no `.wav`) and `tts-<label>.{mp3,length,textHash}`.
+  What plays, `<label>.mp3` and `<label>.length`, are relative links to one of them.
+- `.length` is a file parameter: a directory with `value` (milliseconds) and `_tree_`, as
+  `fileParamManage.py` writes it; the Impressive path reads it the same way.
+- A recording's `.textHash` is `<narrationHash> mp3-<audioHash>`: a new or replaced recording is marked
+  current at the next `audioBuild` (and selected); an unchanged one keeps its mark, so editing its `\pnote`
+  shows it stale. Re-record, or keep it.
+- git keeps `rec-<label>.mp3`, `rec-<label>.textHash` and the `<label>.mp3` links (the record of what
+  plays; a link to tts dangles on a fresh clone until `audioBuild`). The cleans never remove a
+  `<label>.mp3` link or a recording. `lcntProc.sh -i fullClean` (and `ForGit`) leave `audio/` alone.
+- A failed command still exits 0 (bisos.b `g_csMain`): read `audioBuild`'s last line, as the seed does.
+- `ttsLexicon` (`term = spoken`) fixes pronunciation, for the tts only; `.narr` has no lexicon.
 - Piper and its voices (public-domain recordings only) come from `piperTts-sbom.pcs`; facts in
   `lcntTtsInfo.py`. A container has no sound device: generate there, listen elsewhere.
-- The audio is not in git (`audio/.gitignore`). Publishing must copy the link targets (`cp -L`):
-  the release step copies `revealJsBase/audio` as a link, so a release carries no audio yet.
+- A release (`extent` with `release`) copies what plays into the released `audio/` (`cp -L` of each
+  `<label>.mp3`, `vis_releaseAudioResolve`); the released `disposition.gened` and `figures` are still
+  links that do not resolve from `Release/`.
 
 ## Entry points
 
@@ -105,9 +122,9 @@ clickable links for every step.
 
 ## Asset conventions
 
-- `audio/` — one file per narration section as `<section>.wav` + `<section>.mp3`, with a
-  `<section>.length` marker (duration). Section names track the slide/content structure
-  (e.g. `titlePage`, `part_*`, `citation_*`).
+- `audio/` — per frame label (e.g. `titlePage`, `part_*`): with `audioProc.spcs` as above; in older
+  documents of `mmUniteAudio.sh`, `<label>.wav` (the source, with 1 s silence placeholders for frames
+  not recorded) + `<label>.mp3` + `<label>.length` (`recImport` moves them over).
 - `video/` — the main rendering `plpc-<nu>-<date>.mp4` (and `.mkv`), a `-captioned.mp4` variant,
   intro/outro clips (`mbIntro.mp4`, `endVideo.mp4`), and `derived-*.mp4` excerpt clips.
 - `<name>.narration` — plain-text narration script used to drive subtitle sync.

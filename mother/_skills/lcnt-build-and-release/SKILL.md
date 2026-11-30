@@ -112,6 +112,12 @@ shows broken images. A build type that does both is proposed in AI-Outputs.org (
 Check after a build: `revealJsBase/<doc>.html` is tens of KB, not the ~480-byte start file, and
 `ls disposition.gened/*/slide-1.png | wc -l` matches the frames.
 
+**Audio.** `beamerDerivedFullBuild` also runs `vis_audioBuild` (after the frame images, before
+`lcntBuild cur`) where `audio/audioProc.spcs` is planted: recordings, tts, links and `.narr`, from the
+frames of `disposition.gened` (see `lcnt-multimedia`). `lcntProc.sh -i audioBuild` alone redoes the audio
+after a `\pnote` edit, without the PDF. Its verdict is the line `audioBuild: ok|fail ...`, not the exit
+status. A release copies what plays into the released `audio/` (`vis_releaseAudioResolve`).
+
 ## Switching the active build
 
 Point `curBuild` at a different spec, then `lcntBuild cur`:
@@ -137,6 +143,9 @@ lcntProc.sh -v -n showRun -i lcntBuildSetCur ./LCNT-INFO/Builds/pres-reveal
   carries on silently with the unfilled start file. Close or revert that buffer before rebuilding;
   never leave one open after filling by hand (`emacsclient --eval (org-dblock-update-file-bx ...)`
   kills only buffers it opened itself).
+- Build an LCNT document from its `/de/sys/lcnt/...` directory, not the git clone's real path: the
+  dblock pass writes the path it is given into each file's "This File" line, so a build from the real
+  path changes that line in the `.ttytex` (restore it if it happens). The same for `bx-dblock`.
 - Do **not** hand-edit the seeded dblock regions of `lcntProc.sh`; only its per-project hook
   functions (`buildPre`, `buildPost`, `cleanPost`, `vis_lcnLcntInputPre`) are editable.
 

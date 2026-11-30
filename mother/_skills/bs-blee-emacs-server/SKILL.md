@@ -118,8 +118,9 @@ A buffer the user already had open is updated in place and left open; one it ope
 Called from outside Emacs it binds `debug-on-error` and `debug-on-signal` to nil (see Pitfalls).
 For bash files it falls back from the old file-local `major-mode: shellscript-mode` to `sh-mode`.
 
-- *Pass the path to write*: the "This File" lines show the path given, so give the =/bxRepos/...=
-  form the file already uses, not the true path.
+- *Pass the path to write*: the "This File" lines show the path given, so give the form the file's
+  "This File" line already shows (=/bxRepos/...=, or =/de/sys/lcnt/...= for an LCNT document), not
+  the true path (verified 2026-11-30: the =/de/sys/lcnt= path left an LCNT body unchanged).
 - *All* dblocks of the file are updated, not only yours: stale file-level blocks (proclamations,
   authors, top controls, folding sections, package-adoption defuns) are refreshed to the current
   templates, and a =.cs= gets a new =csInfo['version']= stamp. Review the whole diff, say so, and

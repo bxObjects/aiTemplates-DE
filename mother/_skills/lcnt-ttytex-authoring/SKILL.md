@@ -76,6 +76,10 @@ lcntProc.sh -i dblockUpdateFile articleEnFa.ttytex
 lcntProc.sh -p extent="build+view" -i lcntBuild cur
 ```
 
+Then look at every frame you changed: the build succeeds whatever the layout. Render it small and read
+the PNG: `pdftoppm -r 80 -png disposition.gened/<label>/slide.pdf <out>` (after a build that makes the
+frame images). It catches tables that stretch, titles that wrap, a word left alone on a line.
+
 ## Gotchas
 
 - XeLaTeX (not pdflatex) — Unicode/Farsi fonts rely on it; don't introduce pdflatex-only idioms.
@@ -88,6 +92,8 @@ lcntProc.sh -p extent="build+view" -i lcntBuild cur
 - A full-frame figure: removing `\frametitle` does not enlarge an image sized by `\textheight`. Size
   it by the paper, `\makebox[\textwidth][c]{\includegraphics[width=0.97\paperwidth,height=0.9\paperheight,keepaspectratio]{...}}`,
   with at most a small `\vspace*` (-0.35in clipped the top).
+- A Beamer `tabular` with `p{}` columns justifies each cell: a short cell spreads its words apart
+  ("3.    Workflow") and hyphenates names ("plu-gin"). Put `\newline` where the line should break.
 
 ## References
 
