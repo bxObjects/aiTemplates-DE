@@ -35,7 +35,8 @@ lcntProc.sh [-h -v -n showRun] -p <par>=<val> ... -i <verb> <target>
 - `<target>` — `cur` | `all` | `dev` | an explicit `./LCNT-INFO/Builds/<spec>`.
   - `cur` follows the `curBuild` symlink.
   - `all` iterates `LCNT-INFO/Builds/enabledList`.
-  - `dev` builds **without** the dblock metadata pass (fast inner loop; metadata may be stale).
+  - `dev` builds the `curBuild` spec **without** the dblock metadata pass (fast inner loop; metadata
+    may be stale). With `curBuild` -> `pres-reveal` it makes the HTML, not the PDF.
 
 ## The verbs you will use
 
@@ -128,7 +129,10 @@ lcntProc.sh -v -n showRun -i lcntBuildSetCur ./LCNT-INFO/Builds/pres-reveal
   `.../common/figures`. A broken figures symlink is a common first-build failure.
 - `enabledList` — if `all` builds too much/too little, edit `LCNT-INFO/Builds/enabledList`
   (see `lcnt-info-authoring`).
-- Reveal: the fill (step 3 above) needs the user's Emacs, so build from Blee. It is **refused** when
+- Reveal: the fill (step 3 above) needs the user's Emacs: build from Blee, or from a shell outside
+  Emacs (Claude's) with `export G_emacsServerPid=<pid of the user's Blee>` first (`bx-dblock` finds
+  the socket by that pid). Without it the fill fails ("Missing emacsServerSocket") and the build
+  carries on with the unfilled start file (verified 2026-11-30, EmacsConf26). It is **refused** when
   an Emacs buffer of `revealJsBase/<doc>.html` is open and out of date with the file, and the build
   carries on silently with the unfilled start file. Close or revert that buffer before rebuilding;
   never leave one open after filling by hand (`emacsclient --eval (org-dblock-update-file-bx ...)`

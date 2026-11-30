@@ -35,7 +35,13 @@ The choice is the frame dblock in `body*.tex` (`%%%#+BEGIN: b:lcnt:pres:<type> .
 `frame:begin/plain` with the same title and its `:label` equal to that `:derivedLabel`, gives the
 same content as native HTML ("And here are the same links as a native Reveal slide"). The video keeps
 Beamer's looks; the deck keeps working links. Example: `obtainingSourcesInsert` then
-`obtainingSources` in the EmacsConf25 presentation.
+`obtainingSources` in the EmacsConf25 presentation. The insert frame also leaves a placeholder page
+("Reveal Image Insertion Of ...") in the Beamer PDF; Reveal and the video do not show it.
+
+**Part-opening frames.** A `\part` dblock (`bx:dblock:lcnt:latex-part`) alone makes no slide in
+Beamer. To show the audience a new part, follow it with a `frame/derivedImage` labelled
+`part_<name>`, with `:beamer ""` (a non-plain frame, so the headline shows) and `\tableofcontents`
+as its body: it lists that part's sections. Example: `part_polyexistentialsBook` in EmacsConf25.
 
 So "slides as images" is a per-frame choice with HTML available, not a loss of links or text; do not
 present it as a weakness of the model.

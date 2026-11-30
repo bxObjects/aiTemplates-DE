@@ -62,6 +62,10 @@ HTML, and the label keys the frame's image (`disposition.gened/<label>/`) and vo
 (`audio/<label>.mp3`). Choose the type per frame; the table and the image-then-HTML pair are in
 `lcnt-multimedia`. Edit the frame's content after the `%%%#+END:`, not inside the dblock.
 
+Frames (and part and section dblocks) added by a script: write the dblock body in its generated
+form, run the dblock pass (`bx-dblock`, see `bs-blee-emacs-server`), and check that the diff touches
+only org (`*`) lines; then the script wrote what the generator writes.
+
 ## Typical loop
 
 ```bash
@@ -81,6 +85,9 @@ lcntProc.sh -p extent="build+view" -i lcntBuild cur
   it (see `lcnt-build-and-release`).
 - Editing generated preamble by hand is the most common mistake — it silently reverts on the next
   dblock pass. Change the header or the `LCNT-INFO` var instead.
+- A full-frame figure: removing `\frametitle` does not enlarge an image sized by `\textheight`. Size
+  it by the paper, `\makebox[\textwidth][c]{\includegraphics[width=0.97\paperwidth,height=0.9\paperheight,keepaspectratio]{...}}`,
+  with at most a small `\vspace*` (-0.35in clipped the top).
 
 ## References
 

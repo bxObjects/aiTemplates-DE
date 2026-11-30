@@ -110,6 +110,8 @@ throw those changes away. Do not commit a generator next to the figure unless th
 ./figProc.sh -i odgConvert X.odg          # hand over: png, pdf, ps
 ```
 
+- `command -v libreoffice` first: without it `figProc.sh` still exits 0 (its `opDo`), changes no
+  png or pdf, and rewrites the `.ps` from the stale pdf. After converting, check the png's mtime.
 - Read the PNG after every change. Check: text fits its boxes, nothing crosses the red frame,
   arrows touch the boxes they connect, labels do not sit on lines.
 - `figProc.sh -i build` runs the full LCNT build and needs that environment (`frameMakerHost`);
