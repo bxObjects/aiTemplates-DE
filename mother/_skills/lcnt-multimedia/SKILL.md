@@ -64,6 +64,20 @@ a fresh clone has none, and `lcntProc.sh -i fullClean ForGit` deletes it (a plai
 So when the Reveal deck shows broken images, run `beamerDerivedFullBuild`; also after editing frames,
 since the images are of the last PDF. (Found 2026-11-17, EmacsConf26.)
 
+If the images are there but one frame's is broken, compare the `label=` of its `\begin{frame}[...]`
+with its dblock's `:label` (and `ls disposition.gened`): an edit inside the dblock body renames the
+frame's image and audio, and an `insertDerivedImage` that names the old label shows nothing, while the
+PDF looks fine (2026-12-02: `label=TheretwoParts`). Restore it, rebuild, then
+`audio/audioProc.spcs -i audioOrphans --clean=tts`.
+
+**A video for a frame.** Change the frame dblock's type from `frame/derivedImage` to
+`frame/derivedVideo` (only that word of the header) and regenerate with `bx-dblock`. Reveal then plays
+`video/derived-<label>.mp4` instead of the frame (its sound replaces the voice-over: the tts is still
+made, not played); the PDF keeps the frame. `revealJsBase/video` links `../video`. A placeholder:
+`ffmpeg -f lavfi -i color=c=0x1a1a40:s=1280x720:d=5:r=10 -f lavfi -i anullsrc=r=48000:cl=mono -t 5 -vf drawtext=fontfile=<ttf>:textfile=<txt>:fontcolor=white:fontsize=40:x=(w-text_w)/2:y=(h-text_h)/2 -c:v libx264 -crf 30 -pix_fmt yuv420p -c:a aac -shortest derived-<label>.mp4`
+(about 25 KB; the silent track lets Reveal move on). `video/.gitignore` keeps `*.mp4` out of git; a
+`<label>.txt` beside each says what it shows. A release does not carry the videos yet (a link).
+
 ## Narration audio: text-to-speech and recordings (`audio/audioProc.spcs`)
 
 A frame's narration is its `\pnote`; Reveal plays `audio/<label>.mp3` (`\frameaudio` becomes
@@ -102,7 +116,10 @@ cd audio
   plays; a link to tts dangles on a fresh clone until `audioBuild`). The cleans never remove a
   `<label>.mp3` link or a recording. `lcntProc.sh -i fullClean` (and `ForGit`) leave `audio/` alone.
 - A failed command still exits 0 (bisos.b `g_csMain`): read `audioBuild`'s last line, as the seed does.
-- `ttsLexicon` (`term = spoken`) fixes pronunciation, for the tts only; `.narr` has no lexicon.
+- `ttsLexicon` (`term = spoken`) fixes pronunciation, for the tts only; `.narr` has no lexicon. Rules
+  apply in order: list longer terms first (`bisos` above `bisos.aiActivity` stops the longer one
+  matching). Case-sensitive, whole words: one line per case (`BISOS`, `bisos`); a term followed by `-`
+  is not replaced, one followed by `.` is. Check with `-i narrationText <label>`.
 - Piper and its voices (public-domain recordings only) come from `piperTts-sbom.pcs`; facts in
   `lcntTtsInfo.py`. A container has no sound device: generate there, listen elsewhere.
 - A release (`extent` with `release`) copies what plays into the released `audio/` (`cp -L` of each

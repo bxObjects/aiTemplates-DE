@@ -79,12 +79,18 @@ lcntProc.sh -p extent="build+view" -i lcntBuild cur
 Then look at every frame you changed: the build succeeds whatever the layout. Render it small and read
 the PNG: `pdftoppm -r 80 -png disposition.gened/<label>/slide.pdf <out>` (after a build that makes the
 frame images). It catches tables that stretch, titles that wrap, a word left alone on a line.
+For headline and footer text, render at `-r 200` and crop the strip
+(`convert X.png -gravity south -crop 100%x6%+0+0 foot.png`) before judging: at 80 dpi the red footer
+text (the document's short title) looked like an overflowing section title (2026-12-02).
 
 ## Gotchas
 
 - XeLaTeX (not pdflatex) — Unicode/Farsi fonts rely on it; don't introduce pdflatex-only idioms.
 - HeVeA is stricter/narrower than XeLaTeX — wrap PDF-only constructs in `whenHeveaIgnore` so the
   HTML build still succeeds.
+- No `:short-title` on a section dblock (`bx:dblock:lcnt:latex-section`) of a document with a Reveal
+  build: it generates `\section[short]` with `{long}` on the next line, and HeVeA prints
+  "short] long" as text in the deck (the PDF is fine). Shorten the title itself.
 - A missing `figures` symlink breaks `\includegraphics`; the stub's build hook normally recreates
   it (see `lcnt-build-and-release`).
 - Editing generated preamble by hand is the most common mistake — it silently reverts on the next
