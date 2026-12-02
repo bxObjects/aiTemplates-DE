@@ -92,7 +92,8 @@ cd audio
 ./audioProc.spcs -i audioBuild         # all of it, incrementally; last line "audioBuild: ok|fail ..."
 ./audioProc.spcs -i narrationList      # deck frames, words, estimated time; source labels not in the deck
 ./audioProc.spcs -i narrationsExtract  # <label>.narr and narrations.txt, for a tele-prompter
-./audioProc.spcs -i recordCmnds        # where each recording goes (rec-<label>.mp3) and the export settings
+./audioProc.spcs -i recordCmnds        # the recordFrame command of each frame, with its state
+./audioProc.spcs -i recordFrame <label> # silent rec-<label>.mp3 if none, the .narr path, opens Audacity
 ./audioProc.spcs -i audioSelect tts <label>   # switch one frame; audioSelect rec: recordings everywhere
 ./audioProc.spcs -i audioReport        # what plays per frame, stale, recording format, total time
 ./audioProc.spcs -i audioClean         # all that audioBuild makes again (ttsClean: the tts only)
@@ -107,6 +108,15 @@ cd audio
 - Two sources: `rec-<label>.{mp3,textHash,length}` (the recording; the mp3 is the original, exported once
   from Audacity at 192 kbps CBR, 48 kHz, mono; there is no `.wav`) and `tts-<label>.{mp3,length,textHash}`.
   What plays, `<label>.mp3` and `<label>.length`, are relative links to one of them.
+- *Recording* (`recordFrame <label>`, any frame, any order): it makes `rec-<label>.mp3` as 0.5 s of
+  silence in the recording format when there is none, prints the `.narr` path, presets Audacity's export
+  (`audacity.cfg`: MP3, constant 192 kbps, into this `audio/`; only when no Audacity runs, since Audacity
+  writes the file on quitting) and opens the mp3. In Audacity: `R` records after the silence, `Space`
+  stops, `Ctrl+Shift+E`, Enter, Yes (replace), close without saving. Mono and 48 kHz come from the
+  placeholder. A placeholder (1.1 s or less) gets no `.length`, so nothing plays it; `audioBuild`
+  finalizes and selects the real ones. Audacity is one instance: a second `recordFrame` opens another
+  window and returns; nothing waits for the recording. Tested with Audacity 3.7 under Xvfb (xdotool
+  clicks; keys need a window manager): the export dialog showed the preset, a generated tone went through.
 - `.length` is a file parameter: a directory with `value` (milliseconds) and `_tree_`, as
   `fileParamManage.py` writes it; the Impressive path reads it the same way.
 - A recording's `.textHash` is `<narrationHash> mp3-<audioHash>`: a new or replaced recording is marked
