@@ -421,6 +421,10 @@ other module alongside it.
   `setup()` must be called before any code that reads from the singleton.
 - **Listing `.pcs` in `setup.py` scripts** — don't. Only `_seed.cs` goes
   there. `.pcs` files are per-deployment configs, not installed commands.
+- **A changed seed not seen** — the plant runs the seed found by name on
+  PATH (`plantWithWhich`), often an installed copy in a venv, not the repo's
+  `bin/` file. A verb added to the seed's csuList does not appear until the
+  package is reinstalled; test with `PATH=<repo>/py3/bin:$PATH ./<plant>`.
 - **Editing `_csuList` generated content** — the `csuListProc` dblock body
   is generated; edit only the elisp list above it and regenerate in Blee.
 - **Confusing list-style and scalar-style** — in list style there is no

@@ -1,6 +1,6 @@
 ---
 name: lcnt-multimedia
-description: Use when working on the multimedia side of an LCNT (Libre CoNtenT) presentation — choosing per frame whether Reveal shows the Beamer frame as an image or as native HTML (the `b:lcnt:pres:frame/*` dblocks, `disposition.gened`), recorded-talk projects that combine the slides with narration audio, assembled/captioned video, and `.vtt` subtitles. Also narration audio by text-to-speech (Piper) beside the author's recordings, with `audio/audioProc.spcs` (`ttsGenerate`, `audioSelect`, `ttsClean`), and Reveal frames that show broken images (`beamerDerivedFullBuild`). Covers the MmUnite flow (`lcntProc.sh -i mmUniteStart`, `mmUnite.sh`, the `audio/` and `video/` panels), aeneas-based `.vtt` subtitle sync from a `.narration` text, and the audio/video asset conventions. For building the slide deck itself see lcnt-build-and-release.
+description: Use when working on the multimedia side of an LCNT (Libre CoNtenT) presentation — choosing per frame whether Reveal shows the Beamer frame as an image or as native HTML (the `b:lcnt:pres:frame/*` dblocks, `disposition.gened`), recorded-talk projects that combine the slides with narration audio, assembled/captioned video, and `.vtt` subtitles. Also narration audio by text-to-speech (Piper) beside the author's recordings, with `audio/audioProc.spcs` (`ttsGenerate`, `audioSelect`, `ttsClean`), and Reveal frames that show broken images (`beamerDerivedFullBuild`). Covers the MmUnite flow (`lcntProc.sh -i mmUniteStart`, `mmUnite.sh`, the `audio/` and `video/` panels), `.vtt` captions of a video from what was said (Whisper: `captionTranscribe`, `captionVtt`, `captionEmbed`; aeneas for older documents), and the audio/video asset conventions. For building the slide deck itself see lcnt-build-and-release.
 ---
 
 # LCNT Multimedia (MmUnite)
@@ -162,29 +162,47 @@ clickable links for every step.
 - `audio/<label>.mp3` — a frame's voice-over, keyed by the frame's label (`\frameaudio`); with
   `audioProc.spcs`, a link to `tts-<label>.mp3` or `rec-<label>.mp3` (see above).
 
-## Subtitle (.vtt) sync with aeneas
+## Captions (.vtt) of a video of the deck, by Whisper (`audioProc.spcs`)
 
-Subtitles are produced by force-aligning the `.narration` text to the media with the Python
-**aeneas** tool:
+The captions are what was actually said, not the pnote text (decided 2026-12-03,
+aiActivity_EmacsConf26 WorkPlan 4.4). Whisper (faster-whisper, large-v3, CPU int8) transcribes the
+video with word timestamps; the pnotes only locate each deck frame in it. aeneas is dropped.
 
 ```bash
-python -m aeneas.tools.execute_task ./video/plpc-<nu>.mp4 plpc-<nu>.narration \
-  "task_language=eng|os_task_file_format=vtt|is_text_type=plain" map.vtt
+whisper-sbom.pcs -i sbom_fullUpdate     # once: /bisos/venv/py3/isolated/fasterWhisper + the model (3 GB)
+cd audio
+emacs captionLexicon                    # "heard = written" fixes, and terms (also Whisper's prompt)
+./audioProc.spcs -i captionTranscribe ../video/<video>.mp4   # <video>.whisper.json; ~11 min for 45 min
+./audioProc.spcs -i captionFrames ../video/<video>.mp4       # each frame's start, % of its pnote heard
+./audioProc.spcs -i captionFrames ../video/<video>.mp4 <label>  # a frame's words (a screencast's)
+./audioProc.spcs -i captionVtt ../video/<video>.mp4          # <video>.vtt; kept once there (--force=t)
+./audioProc.spcs -i captionEmbed ../video/<video>.mp4        # <video>-captioned.mp4, soft mov_text
 ```
 
-- `task_language` — `eng` / `fas` (Farsi) etc., matching the narration language.
-- The output `.vtt` is then attached to the video (`-captioned.mp4`) or served alongside HTML/Reveal.
-- aeneas binaries are prepared by `/bisos/core/lcnt/bin/lcaPy3AeneasBinsPrep.sh`; related media
-  bin-prep scripts: `lcaAudioManage.sh`, `lcaAudioVideoBinsPrep.sh`, `mmBinsPrep.sh`,
-  `seedAudioProc.sh`.
+- captionTranscribe is long (about a quarter of the video's length) and writes `<video>.whisper.json`
+  only when it ends: no transcript does not mean none is running. One run at a time:
+  `pgrep -f lcntWhisperWorker` before starting another.
+- The `.vtt` has one-line cues of at most 50 characters, never across a frame, and a `NOTE <label>`
+  before each frame's cues. Edit it in subed (with mpv); captionVtt will not overwrite it without
+  `--force=t`. Then captionEmbed again (seconds: nothing is re-encoded).
+- The lexicon is applied to each cue line, longest heard form first; a fix split across two cues is
+  missed, so prefer single-word entries. Whisper mishears names: Claude -> Cloud, BISOS -> BySource /
+  by sauce, Blee -> BLE, magit -> MugIt; `captionFrames <label>` text shows them.
+- `derivedVideo` frames (`video/derived-<label>.*`) have their own sound: they get the transcript
+  between the frames around them. Keep `<video>.vtt` in git; `*.whisper.json` is ignored.
+- The library is `bisos.lcnt.lcntCaption`, the commands `lcntCaption_csu`; the worker
+  (`lcntWhisperWorker.py`) runs in the isolated venv and reads the wav itself (PyAV 19 breaks
+  faster-whisper 1.2.1's decoder).
+- The old way, for older documents: aeneas force-aligning a `.narration` text
+  (`/bisos/core/lcnt/bin/lcaPy3AeneasBinsPrep.sh`, `video/mmUniteVideo.sh -i aeneasVideoAllign`).
 
 ## Gotchas
 
 - MmUnite assets are large (audio hundreds of MB, video can exceed a GB). Don't copy or `git add`
   the heavy media casually — check the project's `.gitignore`; derived media are often
   regenerated, not versioned.
-- Narration-to-slide alignment depends on the `.narration` text matching the spoken content; a
-  drifted narration yields mis-timed captions — re-run the aeneas task after editing narration.
+- captionTranscribe keeps its transcript: after editing `captionLexicon`'s terms (Whisper's prompt),
+  rerun it with `--force=t`; mere "heard = written" fixes need only captionVtt `--force=t`.
 - The slide deck build (Reveal/PDF) and the MmUnite assembly are separate steps — build the deck
   first (see `lcnt-build-and-release`), then run MmUnite.
 
