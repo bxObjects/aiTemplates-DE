@@ -1,0 +1,125 @@
+#+title: AI Agents Guidance for MARMEE (Multi-Account Resident Mail Exchange Environment)
+
+This file provides guidance to Claude Code (claude.ai/code) when working in a MARMEE related repo:
+typically a directory of mailings (=*.orgMsg=, =*.mail=) to be composed and sent from Blee.
+
+* Table of Contents     :TOC:
+- [[#what-marmee-is][What MARMEE Is]]
+- [[#mtdt-mailings-on-top-of-marmee][MTDT: Mailings on Top of MARMEE]]
+- [[#how-orgmsg-mailings-work][How orgMsg Mailings Work]]
+- [[#recipients-are-abstract-specified-on-demand][Recipients Are Abstract, Specified on Demand]]
+- [[#what-claude-does-and-does-not-do][What Claude Does and Does Not Do]]
+- [[#authoritative-documentation][Authoritative Documentation]]
+- [[#git-commits-and-git-pushes][Git Commits and Git Pushes]]
+
+* What MARMEE Is
+
+MARMEE (Multi-Account Resident Mail Exchange Environment) is the mail plumbing of BISOS: mail
+handled by the user's own system, for several accounts, not by a web client. It is
+=bisos.marmee= (PyCS; https://github.com/bisos-pip/marmee), in functional areas:
+
+| Area                         | Commands                                    | What                                 |
+|------------------------------+---------------------------------------------+--------------------------------------|
+| Config and secrets           | =aasMarmeeManage.cs=                        | BPO based accounts and bases         |
+| Mail credentials             | =marmeeGmailOauth2.cs=                      | OAuth2, for incoming and outgoing    |
+| Incoming mail                | =marmeeOfflineimap.cs=, =marmeeNotmuch.cs=  | Retrieval and syncing; searching     |
+| Outgoing mail                | =marmeeQmail.cs=, =qmail-*-bisos.cs=        | Outer-rim qmail, OAuth capable       |
+| Tracking                     | =marmeeDsnProc.cs=, =marmeeTracking.cs=     | Delivery Status Notifications        |
+| Daemons                      | =marmeeRuns.cs=                             | Periodic polling                     |
+
+In Blee, Gnus is the MUA. A mailing's =X-Message-SMTP-Method: qmail= hands it to MARMEE's qmail.
+
+* MTDT: Mailings on Top of MARMEE
+
+MTDT (Mail Templating, Distribution and Tracking) is the Blee side, "a convivial Constant Contact
+for Emacs", in layered Emacs packages (=blee/mtdt*=, functions =b:mtdt:*=): mailings, distribution
+(recipients lists), names (from BBDB), share (from dired or the browser), tracking.
+
+A *mailing file* (anywhere on the file system) is an RFC 822 message: headers, the line
+=--text follows this line--=, then the body. Four kinds:
+
+| Kind                | To: line | Content    | Used for                     | File prefix |
+|---------------------+----------+------------+------------------------------+-------------|
+| CommenceMailing     | no       | incomplete | starting a message           |             |
+| TemplateMailing     | yes      | incomplete | a message to known people    | =t:=        |
+| DistributionMailing | no       | complete   | the same message to many     | =m:=        |
+| MuaStencilMailing   | ---      | ---        | replies and forwards in Gnus | =g:=        |
+
+The MTDT headers:
+
+| Header                  | Values                                       | What                                       |
+|-------------------------+----------------------------------------------+--------------------------------------------|
+| =X-MailingName=         | any text                                     | Its name once derived (one to one)         |
+| =X-MailingPurpose=      | Mailing, Template, Mua, Any                  | The kind (optional in practice)            |
+| =X-MailingDoc=          | nil or a path                                | Informational: what produced the content   |
+| =X-ComposeFwrk=         | basic, orgMsg, latex, html, ofSelMailing     | How the body is handled                    |
+| =X-MailingParams=       | =:type compose :extSrcBase nil=              | =:extSrcBase= dir: external composition    |
+| =X-MTDT-Customize=      | an elisp file or function                    | Customizes headers and body when sending   |
+| =Return-Path=, =X-Envelope= | an address                               | Envelope                                   |
+| =X-Message-SMTP-Method= | qmail                                        | Send through MARMEE's qmail                |
+
+The panel's naming convention for =X-MailingName= (e.g. =net.byname@alice&en&org$birthAnnounce-2024=)
+is a convention, not a requirement: a short name such as =emacsConf-2026= works.
+
+* How orgMsg Mailings Work
+
+With =X-ComposeFwrk: orgMsg= the body is org-mode, sent through org-msg as HTML plus plain text
+(=:alternatives: (text html)=, the =#+OPTIONS= line sets the export). Native composition: the body
+is edited in the mail buffer itself.
+
+The cycle, all in the user's Blee:
+1. *Edit* the mailing file (the body is plain org; tables and links export to HTML).
+2. *Derive*: =(b:mtdt:mfp/derive <file>)= defines =b:mtdt:m/<X-MailingName>=; *Derive+Select* also
+   makes it the selected mailing. =(b:mtdt:funcs:mailing|list)= lists the derived mailings.
+3. *Preview*: =org-msg-preview= in the mailing buffer opens the HTML in a browser.
+4. *Compose*: =(b:mtdt:mfp/compose <file>)= derives it and opens a new frame with a mail buffer
+   (native, or external when =:extSrcBase= is set), where the To: is filled in.
+5. *Send*, from that mail buffer, by the user.
+
+The action links are generated by the =bx:mtdt:content/actions= dblock (env3
+=dblocks/dblock-org-mailings.el=), written inside a =#+BEGIN_COMMENT= block (not exported):
+: #+BEGIN_COMMENT
+: #+BEGIN: bx:mtdt:content/actions
+: #+END:
+: #+END_COMMENT
+It fills in Browser Preview | message-mode | Derive+Select | Compose | MTDT Menu (and Visit
+./mailing.ttytex when that file exists); outside a comment block it wraps the line in its own. In a
+=.orgMsg= buffer (=org-msg-edit-mode=) the dblock marker is =#+BEGIN:= at column 0, not =####+BEGIN:=;
+see the =bs-blee-emacs-server= skill before updating it. Do not hand-write the line.
+The same actions are in Blee's top menu: Acts -> MTDT Mailings -> With Current Buffer: Derive,
+Select, Compose (=b:mtdt:menu:mailing.el=). Links calling =mtdt:setup-and-compose/...= or
+=mcdt:...= are from an older MTDT and are no longer defined.
+
+* Recipients Are Abstract, Specified on Demand
+
+A distribution mailing names no recipients. They are supplied when it is used: by filling in the
+To: of the composed mail buffer, or through MTDT distribution (a recipients forms file of
+=b:mtdt:recipients|curSet= forms, or BBDB names) for sending one message per recipient set.
+Do not add To:, Cc: or recipient lists to a mailing file unless asked.
+
+* What Claude Does and Does Not Do
+
+- Does: draft and edit the body; check headers against the tables above; check links and
+  consistency with the source material (e.g. a talk's title and URLs); fix the action links;
+  derive or preview through the user's Blee (=emacsclient=) when asked.
+- Does not: compose-and-send, distribute, or call any =b:mtdt:send*= / =b:mtdt:distr*= function.
+  Sending mails real people and cannot be undone: the user sends.
+- When a mailing file is open in the user's Emacs, revert its buffer after editing it on disk
+  (only if the buffer is unmodified).
+
+* Authoritative Documentation
+
+Outside this import chain; read them when a detail here is not enough:
+- MARMEE panel: =/bisos/panels/bisos-apps/marmee/_nodeBase_/fullUsagePanel-en.org=, and its sub-panels.
+- MTDT overview: =/bisos/git/bxRepos/blee/mtdt/README.org=.
+- MTDT mailings panel (headers, naming, mailing creation with =startMailing.sh=):
+  =/bisos/git/bxRepos/blee/mtdt-mailing/panels/mtdt-mailing/_nodeBase_/fullUsagePanel-en.org=.
+- Examples: =/bisos/git/bxRepos/blee/mtdt-mailing/examples/mailings/=,
+  =/bisos/git/bxRepos/blee/mtdt-distribution/examples/=.
+- Code: =b:mtdt:mailings.el= (=b:mtdt:mfp/*=), =b:mtdt:menu:mailing.el=, =b:mtdt:send.el=, =b:mtdt:distr.el=.
+
+* Git Commits and Git Pushes
+
+I don't want Claude to suggest the prompt of "commit this" or "push this".
+I want to do all the commits and pushes myself.
+Instead just suggest that I can commit.

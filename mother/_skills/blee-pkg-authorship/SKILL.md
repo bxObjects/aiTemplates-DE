@@ -202,6 +202,10 @@ clipboard) needs the user watching.
   own, and a `require` of it stops Blee's startup. After adding a file: `M-x straight-rebuild-package
   RET <pkg>` in Blee (or add the link the rebuild would make), and say so to the user before they
   restart. Edits to existing files need nothing: the links point at the repo. Found 2026-10-31.
+- *Emacs 31: `unintern` needs its OBARRAY* (arity 2 . 2). Old code's `(unintern sym)` fails, often
+  only on a second pass (a re-define, a re-derive); pass `obarray`. Found 2026-12-19 (mtdt-mailing).
+- *Blee's tree is symlinked subdirectories*: `grep -r` does not follow them and finds nothing; use
+  `grep -R`.
 
 ## References
 

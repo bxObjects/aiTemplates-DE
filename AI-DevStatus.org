@@ -23,6 +23,12 @@ This file is maintained by Claude. Updates are typically triggered by the
 =/bx-status-update= slash command, after major interactions, or before a release.
 
 * Current State
+- 2026-12-19 (from the EmacsConf26 LCNT session, its =mailings/= sub): new activity template
+  =marmee/AI-Activity.org=: MARMEE and MTDT, how orgMsg mailings are
+  derived and composed, recipients on demand, the =bx:mtdt:content/actions= dblock, and that Claude
+  never sends mail. Skills: =bs-blee-emacs-server= (the dblock marker per major mode, from
+  =legacy/bx-dblock-lib.el=: =#+BEGIN:= in =org-msg-edit-mode=; org masking arity errors in
+  =elisp:= links), =blee-pkg-authorship= (Emacs 31 =unintern=; =grep -R= in Blee).
 - 2026-12-19 (from a bisos-pip/b session, /bx-skills-improve): =lcnt-multimedia= gains "Audio spans: one
   track across slides" (the RevealAudioSpanSlides plugin in its own repo =bisos-web/revealAudioSpanSlides=,
   =:audioSpan= / =:audioSpanSrc=, =audioSpans.hva=, silences and their formula, volume left to the build),

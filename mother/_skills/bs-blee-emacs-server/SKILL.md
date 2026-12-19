@@ -75,11 +75,14 @@ functions through emacsclient:
 | `F7 d c` | `org-dblock-bx-blank-buffer`      | blank all                                               |
 
 They work in every COMEEGA mode (elisp, bash, python, latex). `F7 d d` always works because it
-sets the regexp first. `org-dblock-start-re` / `-end-re` are *globals*: `F7 d b` only gets the
-right one through a mode hook (elisp, LaTeX, shell, HTML, org have one in `poly-dblock.el`; Python
-none), so in a Python buffer it uses whatever was set last. So Claude always sets the regexp from
-the target file's mode first --- `(org-dblock-mode-comment-regexp-bx)` in that buffer --- then
-updates.
+sets the regexp first. `org-dblock-start-re` / `-end-re` are *globals*, left by whichever mode hook
+ran last, so `F7 d b` and an `emacsclient` update can use another buffer's regexp. So Claude always
+sets the regexp from the target file's mode first --- `(org-dblock-mode-comment-regexp-bx)` in that
+buffer --- then updates. That function (loaded from env3 `legacy/bx-dblock-lib.el`, not
+`poly-dblock.el`) maps the mode to the marker: `;;;#+BEGIN:` elisp, `%%%#+BEGIN:` LaTeX,
+`####+BEGIN:` org-mode, shell, HTML and the default, but `#+BEGIN:` at column 0 in
+`org-msg-edit-mode` (`.orgMsg` mailings). "Not at a dynamic block" means the regexp is not this
+buffer's: set it and retry. Never rewrite a file's markers to fit the current regexp.
 
 Ask before regenerating a real file: it acts in the user's Emacs and writes the file.
 
@@ -226,6 +229,10 @@ timeout 60 emacsclient -s $S --eval '(progn (require (quote benchmark))
   which resets the global `org-dblock-start-re` / `-end-re` in the middle of the update; symptom:
   "Dynamic block not terminated" in a LaTeX or org buffer after a dblock read an `.el`. Read with
   `(with-temp-buffer (insert-file-contents f) ...)`. Found 2026-12-18 (env3 `b:file:read/asSexp`).
+- *Org masks arity errors in elisp links.* `org-link-open` catches `wrong-number-of-arguments` from a
+  link's follow function and retries with one argument, so any arity error inside an `[[elisp:...]]`
+  form shows as `(wrong-number-of-arguments org-link--open-elisp 1)`. Evaluate the link's form
+  directly (`--eval` or `M-:`) to see the real one. Found 2026-12-19 (an `unintern` in MTDT).
 - *A minibuffer open in the user's Blee* shows as `(recursion-depth)` 1: the user's own prompt; it
   does not block `emacsclient`. Do not answer it.
 - *Before an Edit or Write of a file the user may have open in Blee* (a WorkPlan, a DevStatus), not
