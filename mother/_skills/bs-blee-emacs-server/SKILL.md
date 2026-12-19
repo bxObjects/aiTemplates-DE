@@ -222,6 +222,10 @@ timeout 60 emacsclient -s $S --eval '(progn (require (quote benchmark))
   until someone presses `q` in that Emacs. Wrap anything that may fail:
   `(let ((debug-on-error nil) (debug-on-signal nil)) (condition-case e ... (error (list 'ERR e))))`.
   Org's `org-map-dblocks` then only logs a failing dblock ("Error during update of dynamic block").
+- *Elisp that a dblock runs must not visit files.* `find-file` runs the visited file's major-mode hook,
+  which resets the global `org-dblock-start-re` / `-end-re` in the middle of the update; symptom:
+  "Dynamic block not terminated" in a LaTeX or org buffer after a dblock read an `.el`. Read with
+  `(with-temp-buffer (insert-file-contents f) ...)`. Found 2026-12-18 (env3 `b:file:read/asSexp`).
 - *A minibuffer open in the user's Blee* shows as `(recursion-depth)` 1: the user's own prompt; it
   does not block `emacsclient`. Do not answer it.
 - *Before an Edit or Write of a file the user may have open in Blee* (a WorkPlan, a DevStatus), not

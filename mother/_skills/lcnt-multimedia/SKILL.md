@@ -1,6 +1,6 @@
 ---
 name: lcnt-multimedia
-description: Use when working on the multimedia side of an LCNT (Libre CoNtenT) presentation — choosing per frame whether Reveal shows the Beamer frame as an image or as native HTML (the `b:lcnt:pres:frame/*` dblocks, `disposition.gened`), recorded-talk projects that combine the slides with narration audio, assembled/captioned video, and `.vtt` subtitles. Also narration audio by text-to-speech (Piper) beside the author's recordings, with `audio/audioProc.spcs` (`ttsGenerate`, `audioSelect`, `ttsClean`), and Reveal frames that show broken images (`beamerDerivedFullBuild`). Covers the MmUnite flow (`lcntProc.sh -i mmUniteStart`, `mmUnite.sh`, the `audio/` and `video/` panels), `.vtt` captions of a video from what was said (Whisper: `captionTranscribe`, `captionVtt`, `captionEmbed`; aeneas for older documents), and the audio/video asset conventions. For building the slide deck itself see lcnt-build-and-release.
+description: Use when working on the multimedia side of an LCNT (Libre CoNtenT) presentation — choosing per frame whether Reveal shows the Beamer frame as an image or as native HTML (the `b:lcnt:pres:frame/*` dblocks, `disposition.gened`), recorded-talk projects that combine the slides with narration audio, assembled/captioned video, and `.vtt` subtitles. Also narration audio by text-to-speech (Piper) beside the author's recordings, with `audio/audioProc.spcs` (`ttsGenerate`, `audioSelect`, `ttsClean`), and Reveal frames that show broken images (`beamerDerivedFullBuild`). Also audio spans: a music or narration track played across several slides (`:audioSpan`, `:audioSpanSrc`, `audioSpans.hva`, the RevealAudioSpanSlides plugin), and silences for slides without narration (`silence <ms>`, `audioSelect sil-<ms>`). Covers the MmUnite flow (`lcntProc.sh -i mmUniteStart`, `mmUnite.sh`, the `audio/` and `video/` panels), `.vtt` captions of a video from what was said (Whisper: `captionTranscribe`, `captionVtt`, `captionEmbed`; aeneas for older documents), and the audio/video asset conventions. For building the slide deck itself see lcnt-build-and-release.
 ---
 
 # LCNT Multimedia (MmUnite)
@@ -136,6 +136,29 @@ cd audio
   `<label>.mp3`, `vis_releaseAudioResolve`); the released `disposition.gened` and `figures` are still
   links that do not resolve from `Release/`.
 
+## Audio spans: one track across slides (RevealAudioSpanSlides)
+
+A span is a run of consecutive frames over which one track (music, or a narration across slides) plays,
+on top of each frame's own `<label>.mp3`. The plugin is its own repo, `bisos-web/revealAudioSpanSlides`
+(MIT; spec, design and the dispenser argument in its `AI-WorkPlan.org` and `doc/revealAsDispenser.md`).
+`revealJs-sbom.pcs` links its clone into `/usr/local/lib/node_modules`; `revealJsTail.html` loads it when there.
+
+- *Mark* in the source: `:audioSpan "<id>"` on each frame, image or photo dblock of the span, or once on an
+  album dblock (all its photos); `:audioSpanSrc "span/<id>.mp3"` (relative to `audio/`) on one of them, else
+  `audio/span-<id>.mp3`. No `-` in ids or track names. Tracks are kept in git (`audio/span/`).
+- *Times*: `audioBuild` computes each frame's start in its span (earlier frames' `.length` + 500 ms
+  advance each) into `audio/audioSpans.hva`; HeVeA's `beamer.hva` prints `data-audio-span*` from it. So
+  the deck needs `beamerDerivedFullBuild` (audio before HTML); `audioSpanTimeline <id>` and `audioReport`
+  show each span's timeline against its track.
+- *Silent frames*: every span frame must play something with a `.length`. `silence <ms>` writes
+  `sil-<ms>.mp3`/`.length`; `audioSelect sil-<ms> <label>...` links frames to it (restored by `audioBuild`
+  after `audioClean`). To fit a track: (track − Σ narration − (N−1)×500)/S for N frames of which S are
+  silent; mp3 pads to whole 24 ms frames, so use the encoded `.length` (sil-24735 lasts 24768).
+- *Volume*: the plugin is a dispenser (start, position by slide, stop, follow the deck). Music under
+  narration is lowered in the files by the build (lcnt WorkPlan 7.8), never in the plugin; refitting
+  silences after a narration change is 7.7 (`spanFit`) until done.
+- Worked example: bro_lcntBases-rawBisos `examples/photosAudioSpan-yalda` (its README: build from scratch).
+
 ## Entry points
 
 ```bash
@@ -203,6 +226,10 @@ emacs captionLexicon                    # "heard = written" fixes, and terms (al
   regenerated, not versioned.
 - captionTranscribe keeps its transcript: after editing `captionLexicon`'s terms (Whisper's prompt),
   rerun it with `--force=t`; mere "heard = written" fixes need only captionVtt `--force=t`.
+- Testing a deck's audio in headless Chrome: serve it over HTTP *with byte ranges* (Python's
+  `http.server` has none: Chrome cannot seek, every jump lands at 0) and run Chrome with
+  `--autoplay-policy=no-user-gesture-required`. Working example: `bisos-web/revealAudioSpanSlides`
+  `test/run.sh`. No sound device here: it checks positions; listening is the user's.
 - The slide deck build (Reveal/PDF) and the MmUnite assembly are separate steps — build the deck
   first (see `lcnt-build-and-release`), then run MmUnite.
 
