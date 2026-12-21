@@ -42,6 +42,17 @@ file most commonly examined; the same "no hand-edits inside dblocks"
 rule applies to `pyproject.toml` verbatim, and `_description.org` and
 `README.rst` should be treated as build artefacts (not source).
 
+## Starting a new package: copy the generic `setup.py` and `pyproject.toml` first
+
+`pypiProc.sh` regenerates the *bodies* of the dblocks in `py3/setup.py` and `py3/pyproject.toml`;
+it does not create the two files. A new package therefore starts with a copy of the generic
+`setup.py` and the generic `pyproject.toml` in `py3/`, before the first `pypiProc.sh` run. "Never
+hand-edit" does not mean "never create". Copying the other boilerplate (`ftoProc.sh`, `pypiProc.sh`,
+the `_objectType_` family, the licence) is not enough without them.
+
+After the first run, look at the `b:py3:pypi:setup/requires` header: its `:extras` list comes with the
+generic copy and may name packages this package does not use. Remove those from the header, not from the body.
+
 ## `setup.py` runs only through `pypiProc.sh`: the two files are not tracked
 
 `setup.py` is never run on its own. Every build path of `seedPypiProc.sh`

@@ -18,6 +18,17 @@ only; there is **no `dnf`/`rpm` support**. For RHEL/dnf hosts, package lists
 must be handled manually (or captured as reference data) until `bisos.sbom`
 grows dnf support.
 
+## Self-contained by default
+
+An `-sbom.pcs` is meant to be simple: list the `ap()` / `pp()` / `pipxPkg()` entries inline, with a
+comment each, as `git-sbom.pcs`, `dbClients-sbom.pcs` and `exmpl-sbom.pcs` do. Small helper functions
+for `func=` entries live in the same file.
+
+Use an `<name>Info.py` module only when the facts are shared by several files (the CBS, an admin `.cs`
+and the sbom all read them, as in the larger capability packages) or when the sbom needs conditional logic
+(an environment-dependent package set). Do not add one just to hold a package list that only this
+sbom uses.
+
 ## File Structure
 
 ```python
@@ -79,6 +90,16 @@ run. Write the text without the backslash, or make the docstring raw (`r""" #+be
 | Host/user config step after install (write `~/.config`, drop files) | named `func=` pseudo-entry: `ap("stepName", func=fn)` |
 | Step needing root (write `/etc`, `systemctl`, `loginctl`) | `func=` pseudo-entry running a `sudo -s` block (see Root / sudo Steps) |
 | This sbom depends on another sbom being run first | `sbom("/absolute/path/to/other-sbom.pcs")` |
+
+**Check the package name first.** A Debian package can have a different name from its program
+(`pdfpc` is the package `pdf-presenter-console`), and a name can be missing on the release in use.
+Run `apt-cache policy <pkg>` and `apt-cache search <name>` before writing the `ap()` entry.
+
+**Check the shebang of a Python tool.** A Debian program that is a Python script starting with
+`#!/usr/bin/env python3` runs, in a BISOS shell, under the BISOS venv's `python3`, which does not have
+the apt-installed Python modules: the package is installed and the program still fails (e.g. "No
+module named 'pygame'"). Check with `head -1 $(which <tool>)`; for `env python3`, invoke it as
+`/usr/bin/python3 /usr/bin/<tool>` in examples menus and scripts. The sbom itself needs no change.
 
 **Key rule:** use `func=` only when custom shell logic is required (adding an apt
 source, running a post-install binary). Never use `func=` for a plain pip or apt

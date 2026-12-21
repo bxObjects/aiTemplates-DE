@@ -346,6 +346,20 @@ def examples_pcs() -> None:
 `setup()` with lists. Useful when the seed needs both a named target and a
 variable-length collection to operate on.
 
+**Plant suffixes are conventions.** `seedsLib.plantWithWhich` takes the plant from `sys.argv[0]`
+and does not look at its extension; any file that imports a seed module (its atexit hook) is a
+plant. The suffix says what kind:
+
+| Suffix  | Plant                                                                                |
+|---------+--------------------------------------------------------------------------------------|
+| `.pcs`  | Planted CS: configures one instance of the seed                                      |
+| `.spcs` | Spread planted CS: its directory path is a parameter too (`spread-seeded-cs-commands`) |
+| `.ncs`  | Niche CS: in a working directory, customizes only the arguments and parameters of the seed's examples menu (a file, seconds per page); written by the seed's `-i nicheMe` |
+| `.rncs` | Realm niche CS (planned): a niche per realm, as the bash `-niche.sh` of `/bisos/core/bsip/bin/niche_lib.sh` |
+
+A seed may also be reached by a plain name: `<name>.cs` a symlink to `<name>-seed.cs`. Plants name
+the `-seed.cs` in `plantWithWhich`.
+
 **Rules for `.pcs` files:**
 
 - Always import the `_seed` module (step 1) — this is what wires the

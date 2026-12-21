@@ -233,8 +233,10 @@ cmnd('myCommand',
 ```
 
 Group related commands under a `menuChapter`. For CSU files (`_csu.py`),
-register via the CSU's own `examples_csu()` function; the parent csxu will
-call it via `pyCmnd()`.
+register via the CSU's own `examples_csu()`. If it is a plain function returning an
+`Outcome`, the parent csxu calls `examples_csu()`; `.pyCmnd()` exists only when `examples_csu` is a
+`cs.Cmnd` class (`class examples_csu(cs.Cmnd)`), and on an Outcome it raises
+`AttributeError: 'Outcome' object has no attribute 'pyCmnd'`.
 
 When an examples entry is a raw shell command (not a `cs.Cmnd` invocation),
 use `literal()` instead of `cmnd()`:
@@ -245,6 +247,16 @@ literal("mv .startAiActivity.cs .aiActivity.cs")
 
 `literal()` emits the string verbatim into the examples output. Use relative
 paths in the argument — not absolute paths constructed from `pathlib.Path.cwd()`.
+
+The examples menu is an interface, not only documentation: the user goes to a line (in an Emacs
+shell) and presses return. A plain invocation of an outside tool (a viewer, a player) is a
+`literal()` line; it does not need a `cs.Cmnd` of its own. When the current directory decides the
+right line, decide it while building the menu and show one runnable line, not the alternatives:
+
+```python
+pdf = "presentation.pdf" if pathlib.Path("presentation.pdf").is_file() else "<file.pdf>"
+literal(f"evince {pdf}")
+```
 
 ## Common patterns
 
