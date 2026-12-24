@@ -30,8 +30,9 @@ skill; this one covers the CBM leaf and the sbom split it relies on.
 The layering (raw platform, generic packages as the base, `.internal` regression runs, niching and
 CapabilityBPOs later) and the catalog of planted and planned leaves with their gates are in
 `/bisos/git/bxRepos/bxGenesis/start/rawBisosCBMs/README.org`.
-When you plant a leaf or change its gate, update that README's tables and the hereWeb
-`branchesOrdered` list.
+When you plant a leaf or change its gate, update that README's tables and `branchesOrdered` in the
+`ftoBranchProc.spcs` of the leaf's branch (each branch has its own: `collective/hereWeb`,
+`collective/induct`).
 
 ## The `cbmProc.spcs` file shape
 
@@ -328,6 +329,25 @@ resolution across absolute/slash/basename forms):
 /bisos/git/auth/bxRepos/bisos-pip/capability/py3/tests/verify.sh
 ```
 
+## A new bisos-pip package as a capability
+
+When a new `bisos.<name>` package is added, bring it in formally, in this order:
+
+1. **Clone list.** Add `<org>/<repo>` to bsip4's `bxRepos-gitist.pcs` (repos beyond bisos.common's
+   registry), so every platform clones it.
+2. **Capability features in the package.** `py3/bin/<name>-cbs.pcs` (the CBS) and
+   `<name>-assemble.cs`, whose `toolchainCheck` (run by `fullUpdate`) checks what the sbom installed
+   and ends with one line `<name> verify: ok` or `<name> verify: fail, missing ...`: `cbm_verify`
+   reads that line through the leaf's `verifySpec="<name>-assemble.cs -i toolchainCheck"`.
+3. **The leaf**, as below (e.g. `collective/induct/<name>/` for a non-service package).
+4. **The records**: the catalog README's table and the branch's `branchesOrdered` (see above).
+
+A package not yet on PyPI cannot be bootstrapped (`pp("bisos.<name>")` would fail): give the leaf
+an absolute `cbsSpec` (`/bisos/git/bxRepos/bisos-pip/<name>/py3/bin/<name>-cbs.pcs`) and no
+`cbmBootstrap-sbom.pcs`, and say so in the leaf's docstring. The CBS still names its sbom and
+assemble by basename, so the clone must be installed (`pypiProc.sh -i pkgReInstall`) after new
+`py3/bin` scripts. Once released: a bootstrap and a basename `cbsSpec`.
+
 ## When authoring a NEW CBM leaf
 
 Steps (in order):
@@ -374,8 +394,11 @@ and skips the units because the type is not `systemd`. The leaf goes under
 - Give the assemble a read-only `fullCheck` beside `fullUpdate`: it is how a run (or a
   user) sees what materializing would change.
 - `cba_assemble.cbaAssemble.assemblerType` is read by nothing; leave it out.
-- The `collective` walk reaches `hereWeb` only so far: an `induct` leaf is materialized
-  from the leaf.
+- In the assemble's checks, judge a probe by its exit status or its last line, never by exact
+  stdout: libraries print banners (`import pygame` prints "Hello from the pygame community"), and
+  an exact match then reports a present module as missing.
+- `collective/induct` has its own `ftoBranchProc.spcs`, walked after `hereWeb` and `pals` (since
+  2026-11-13); a new leaf goes into its `branchesOrdered`.
 
 Exemplar (2026-11-01): `bisos-pip/vscodeClaude/py3/bin/vscodeClaude-cbs.pcs`,
 `vscodeClaude-assemble.cs`, leaf `collective/induct/vscodeClaude/`.

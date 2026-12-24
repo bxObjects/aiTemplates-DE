@@ -136,8 +136,12 @@ packages end up in different venvs and imports will fail.
   `pp("playwrightInstall", ...)`, `ap("myConfigStep", ...)`). A pseudo-entry
   name is never apt/pip-installed — this is why the shipped examples with
   non-package names work.
-- **Idempotent.** Funcs re-run on every `sbom_fullUpdate`; guard writes
-  (`[ ! -f ... ]`, `mkdir -p`, never clobber existing user config).
+- **Idempotent.** A pseudo-entry's func runs on every `sbom_fullUpdate`; guard writes
+  (`[ ! -f ... ]`, `mkdir -p`, never clobber existing user config). A real package's func runs
+  only while the package is missing: `aptPkgs_install` and `pipPkgs_install` skip an installed
+  package, from whatever source, before looking at `func`. So a package listed in two sboms (e.g.
+  `gh` plain from Debian in one, `func=` GitHub's apt source in another) comes from whichever runs
+  first; say so in a comment at both entries.
 
 ### Custom apt source (func installs a real package)
 
