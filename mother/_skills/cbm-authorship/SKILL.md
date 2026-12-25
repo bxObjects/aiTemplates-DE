@@ -27,6 +27,12 @@ the primary mistake to avoid. Two CBSs for one capability is one too many.
 vhost, CBS, admin CS, docs) for an open-source program is the `cbm-package-authorship`
 skill; this one covers the CBM leaf and the sbom split it relies on.
 
+The terms (Capability, CBA/CBS/CBM, the CBM tree, realms, capability types, CapabilityQualifiers and
+CapabilityDisqualified) are defined once, in the modelAndTerminology panel, section "BISOS Capabilities,
+CBMs and CapabilityQualifiers":
+`/bisos/git/bxRepos/blee-binders/bisos-core/modelAndTerminology/_nodeBase_/fullUsagePanel-en.org`.
+When this skill and the panel differ on a definition, the panel wins: fix this skill.
+
 The layering (raw platform, generic packages as the base, `.internal` regression runs, niching and
 CapabilityBPOs later) and the catalog of planted and planned leaves with their gates are in
 `/bisos/git/bxRepos/bxGenesis/start/rawBisosCBMs/README.org`.

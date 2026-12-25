@@ -1,6 +1,6 @@
 ---
 name: bs-blee-emacs-server
-description: Use when Claude needs the user's running Blee/Emacs --- to read its state (a variable, whether a hook or a reloaded function is in place, *Messages*), to check a Blee/magit setting, or to regenerate COMEEGA dblocks that only Blee can expand (`b:py3:cs:cmnd/classHead`, `b:py3:cs:framework/csuListImportPlus`, `setup.py`'s `b:py3:pypi:setup/*`) with `/bisos/blee/bin/bx-dblock -p emacsSocket=<socket>`. Also when `emacsclient` says "can't find socket", or `bx-dblock` reports success but changes nothing. Covers getting the socket path (the user, the prompt's `emacs=`, the partner file), `emacsclient -s`, read-only versus state-changing use, running `bx-dblock -p emacsSocket=` and reading its result, and the pitfalls (Blee's debugger holding every client in `*Backtrace*`, the global dblock regexp, stale sockets, several Emacs instances, reload without `config|main`), and authoring new Blee elisp as COMEEGA `b:elisp:defs/*` dblocks. Also when a Blee is slow (diagnosing it read-only: GC counts, `menu-bar-update-hook`, timing hook functions, gcmh) or when elisp must be tried interactively without touching the user's Blee (a fresh Blee started for the test).
+description: Use when Claude needs the user's running Blee/Emacs --- to read its state (a variable, whether a hook or a reloaded function is in place, *Messages*), to check a Blee/magit setting, or to regenerate dblocks that only Blee can expand --- Blee panel dblocks (`blee:bxPanel:foldingSection` headings after a `:title`/`:anchor` change, navigation, top controls, `blee:panel:*` buttons) and COMEEGA ones (`b:py3:cs:cmnd/classHead`, `b:py3:cs:framework/csuListImportPlus`, `setup.py`'s `b:py3:pypi:setup/*`) --- one dblock through `emacsclient`, or whole files with `/bisos/blee/bin/bx-dblock -p emacsSocket=<socket>`; Claude does this itself rather than leaving it to the user. Also when `emacsclient` says "can't find socket", or `bx-dblock` reports success but changes nothing. Covers getting the socket path (the user, the prompt's `emacs=`, the partner file), `emacsclient -s`, read-only versus state-changing use, running `bx-dblock -p emacsSocket=` and reading its result, and the pitfalls (Blee's debugger holding every client in `*Backtrace*`, the global dblock regexp, stale sockets, several Emacs instances, reload without `config|main`), and authoring new Blee elisp as COMEEGA `b:elisp:defs/*` dblocks. Also when a Blee is slow (diagnosing it read-only: GC counts, `menu-bar-update-hook`, timing hook functions, gcmh) or when elisp must be tried interactively without touching the user's Blee (a fresh Blee started for the test).
 ---
 
 # Using the User's Running Blee (emacsclient)
@@ -84,13 +84,19 @@ buffer --- then updates. That function (loaded from env3 `legacy/bx-dblock-lib.e
 `org-msg-edit-mode` (`.orgMsg` mailings). "Not at a dynamic block" means the regexp is not this
 buffer's: set it and retry. Never rewrite a file's markers to fit the current regexp.
 
-Ask before regenerating a real file: it acts in the user's Emacs and writes the file.
+Regenerating acts in the user's Emacs and writes the file. A session started with `emacs=<socket>`
+and asked to work on panels or dblocks has the user's agreement for the files it changed: regenerate
+them yourself, do not leave it to the user. Otherwise ask first.
 
-*The file is open in the user's Emacs* (`(get-file-buffer "<file>")` non-nil, and not modified):
-work in that buffer and save it; do not kill it.
+Find the buffer with `find-buffer-visiting`, not `get-file-buffer`: a panel opened through a
+`panel-goto` link is visited as `//bisos/panels/...`, and `get-file-buffer` on the repo path misses it
+(found 2026-12-24). Read-only first: `(buffer-modified-p b)` (unsaved work: stop and ask) and
+`(verify-visited-file-modtime b)` (nil: the buffer is behind Claude's edits on disk; revert it).
+
+*The file is open in the user's Emacs* (not modified): work in that buffer and save it; do not kill it.
 
 ```bash
-timeout 90 emacsclient -s $S --eval "(with-current-buffer (get-file-buffer \"<file>\")
+timeout 90 emacsclient -s $S --eval "(with-current-buffer (find-buffer-visiting \"<file>\")
   (revert-buffer t t t)                 ; pick up Claude's edits on disk (only if unmodified!)
   (org-dblock-mode-comment-regexp-bx)   ; as F7 d d does
   (list (condition-case e (progn (org-dblock-update-buffer-bx) 'ok) (error (list 'ERR e)))
@@ -99,6 +105,40 @@ git -C <repo> diff -- <file>
 ```
 
 If the buffer is *modified*, stop and ask: the user has unsaved work there.
+
+*One dblock* (the equivalent of `F7 d d`) --- prefer it when only one block changed (a panel section
+whose `:title` or `:anchor` you edited): the whole-buffer update above, and `bx-dblock`, also refresh
+every other block to the current templates (navigation lines, top controls, footers, "This File").
+Match the block by its header:
+
+```bash
+timeout 60 emacsclient -s $S --eval "(let ((debug-on-error nil) (debug-on-signal nil)
+       (b (find-buffer-visiting \"<file>\")))
+  (with-current-buffer b
+    (if (buffer-modified-p) 'REFUSED-modified
+      (unless (verify-visited-file-modtime b) (revert-buffer t t t))
+      (save-excursion
+        (goto-char (point-min))
+        (if (not (re-search-forward \"^####\\\\+BEGIN: blee:bxPanel:foldingSection .*:anchor \\\"<anchor>\\\"\" nil t))
+            'NO-SUCH-DBLOCK
+          (beginning-of-line)
+          (org-dblock-mode-comment-regexp-bx)
+          (list (condition-case e (progn (org-dblock-update) 'ok) (error (list 'ERR e)))
+                (progn (when (buffer-modified-p) (save-buffer)) (buffer-modified-p))))))))"
+git -C <repo> diff -- <file>
+```
+
+`(ok nil)` is updated and saved. Other dblock signatures: change the regexp's signature and key (e.g.
+`^####\\+BEGIN: blee:bxPanel:terseTreeNavigator` for a panel's Decedents/Siblings/Ancestors lines).
+
+*A file not open in the user's Blee*: open it there by the path its links use (a panel's
+`/bisos/panels/...` form, as its "This File" line shows), update the one block as above, and kill the
+buffer again --- only if you opened it (`(find-buffer-visiting f)` was nil before). Or use `bx-dblock`
+(whole file, below), or a fresh Blee.
+
+Verified 2026-12-24 in the user's Blee: on a panel section already current (byte-identical result), and
+on a panel not open there whose `terseTreeNavigator` named sub-panels that had become symlinks (opened,
+that block alone regenerated, saved, buffer killed; the diff was that block only).
 
 *Any file, open or not --- the usual way:* `bx-dblock` with the socket named (since 2026-11-01;
 blee/vscode-claude WorkPlan 6.2). Without `-p emacsSocket=` it looks for the Emacs *around* the

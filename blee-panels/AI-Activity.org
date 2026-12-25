@@ -38,7 +38,9 @@ make it a button instead of a quoted command line:
 states the command as a parameter of a dblock's =####+BEGIN:= header, and the dblock writer
 (blee/env3 =dblocks/dblock-org-general.el=) produces the button line, with its label and comments,
 when the panel is regenerated. The header is what is authored; the body is generated, never
-hand-edited. Three models:
+hand-edited. Claude regenerates it --- the changed dblock, through the session's Blee (=emacs==)
+or a fresh one (skill =bs-blee-emacs-server=, section 4) --- and does not leave it to the user.
+Three models:
 
 | Model         | Dblocks (=blee:panel:= / =blee:bxPanel:=)          | The command is given as    |
 |---------------+----------------------------------------------------+----------------------------|

@@ -26,9 +26,9 @@ a caller's: "Hello from vscodeClaude.cs", not "Hello from Emacs". When the layer
 give each its own small CSXU, so each examples menu stays about one thing: model `vscode.cs` over
 `vscode_csu.py` and `vscodeClaude.cs` over `vscodeClaude_csu.py` in `bisos-pip/aiActivity`
 (below); the Claude CSU imports the vscode CSU as a library without listing it in its CSXU's
-`csuList`. A CSU's `cs-u` imports dblock does not import `csParam`: add
-`from bisos.common import csParam` after it when its commands
-take parameters (the generated classHead bodies call `csParam.mappedValue`).
+`csuList`. A CSU's `cs-u` imports dblock brings `b`, `cs`, `b_io`, `csParam` (which the generated
+classHead bodies call, `csParam.mappedValue`) and `collections`: do not import them again after it
+(verified 2026-12-25; an older Blee left `csParam` out).
 
 ## The class-head dblock is generated — author only the body
 
@@ -129,7 +129,8 @@ class oldName(_AliasMixin, cs.Cmnd):
 Also: a class made by a factory function (`oldName = makeAlias(...)`) is never found
 (rule 1). Every top-level class of a csu module that meets the rule is registered,
 mixins excepted (they are not `cs.Cmnd`). Two `csuList` modules defining the same
-name: the later module in the list wins.
+name: the later module in the list wins. Within one module, never give a helper function a
+Cmnd's name: the class, defined later, replaces it, and a call to the helper constructs the Cmnd.
 
 **Test through the dispatcher** (`./x.cs -i <name>`), not only by calling the class
 in Python --- direct calls cannot see a dispatch failure. A quick static check of a

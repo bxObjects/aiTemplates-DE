@@ -111,6 +111,12 @@ commands --- =blee-panels/AI-Activity.org= "Panels Run Commands: Make Them Click
 - *A fork replaces this layer* with its own ecosystem skills and activities, and adopts the workflow
   layer as-is. Rationale: the engine =AI-DevStatus.org= and its Stage 18.
 
+* Records Outside This Repo's Import Chain
+  - <2026-12-25> Skill edits from a session rooted at bisos-pip/av (/bx-skills-improve): writing-cs-commands
+    (the =cs-u= imports dblock brings =csParam= and =collections=; never name a helper like a Cmnd),
+    dblock-authoring (=csuListProc= through emacsclient: =setq b:py:cs:csuList=, then that one dblock),
+    comeega-authorship (=bash -n= stops at the first =_CommentBegin_=).
+
 # Local Variables:
 # eval: (setq-local toc-org-max-depth 4)
 # End:

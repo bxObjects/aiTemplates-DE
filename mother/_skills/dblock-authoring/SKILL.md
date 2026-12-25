@@ -52,7 +52,11 @@ bx-dblock -p emacsSocket=<socket> -i dblockUpdateFiles /bxRepos/<repo>/<file>
 - *A fresh Blee of your own* (started and driven by its socket): no agreement needed;
   use it for new files, new dblocks and anything unproven.
 - *The user's Blee* (socket from the prompt's `emacs=` or the partner file): with the
-  user's agreement; it refuses a file with unsaved edits there.
+  user's agreement. A session started with `emacs=<socket>` and asked to work on panels or
+  dblocks has it: regenerate what you changed, without asking each time. It still refuses a
+  file with unsaved edits there (stop and ask).
+- *Only the block you changed*, when that is all: `bs-blee-emacs-server` section 4, "One
+  dblock". A whole-file update refreshes every block of the file.
 
 Read the printed result (`updated`, `updated, N dblock errors`, `refused`, `error`) and
 then `git diff` --- every dblock of the file is regenerated. Details, the debugger
@@ -132,6 +136,12 @@ def g_extraParams():
 the elisp, reads `b:py:cs:csuList`, and regenerates all the Python wiring —
 the `from ... import ...` statements, `csuList = [...]`, and the
 `g_extraParams()` body.
+
+Through `emacsclient` (e.g. a csxu copied from another, with its list changed), set the variable
+yourself, then update that one dblock (`bs-blee-emacs-server`, "One dblock", with the header
+`^####\\+BEGIN: b:py3:cs:framework/csuListProc`): `(setq b:py:cs:csuList (list "<module>" ...))`
+first. Do not run the src block with `org-babel-execute-src-block` in the `.cs` buffer: combined with
+a whole-buffer update it failed ("rx '**' range error") and left the old imports (2026-12-25).
 
 **Do NOT hand-edit the generated Python inside the dblock.** To add a new CSU,
 add it to the elisp list and regenerate.

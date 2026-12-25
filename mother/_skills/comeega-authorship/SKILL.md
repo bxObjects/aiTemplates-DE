@@ -116,7 +116,9 @@ For other languages:
 - **Bash** — BISOS ICM (Interactive Command Module) scripts under
   `/bisos/core/bsip/bin/` use COMEEGA. Here-documents provide block
   comments; the `bx-dblock` bash entry point regenerates dblocks in
-  `setup.py`, `pyproject.toml`, etc.
+  `setup.py`, `pyproject.toml`, etc. `bash -n` on such a script stops with a syntax error at its
+  first `_CommentBegin_` org block, so it cannot verify an edit: compare its output with HEAD's
+  (`git show HEAD:<file> | bash -n`).
 - **LaTeX** — the LCNT (Libre Content) framework at
   `/bisos/core/lcnt/bin/` uses COMEEGA for content authorship. The LaTeX
   `comment` package provides block comments.
