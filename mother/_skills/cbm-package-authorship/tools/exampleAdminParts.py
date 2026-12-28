@@ -149,6 +149,7 @@ BODY = EXAMPLES_HEAD + f'''
         _reportLink({i}.homeLink, {i}.distDir(_arch()))
         _reportLink({i}.nodeExporterLink, {i}.nodeExporterDir(_arch()))
 
+        print(_verdictLine("prometheus"))
         return cmndOutcome
 
 

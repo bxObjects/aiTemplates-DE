@@ -71,7 +71,29 @@ def desc(text: str) -> str:
 
 # The drift-reporting loop every <name>Admin.cs driftCheck shares. Uses names from <name>Info:
 # kvDrift, textDrift, unitDrift, pyRunAs. Format it with info=<name>Info.
+# driftCheck must end with print(_verdictLine("<name>")): bisos.capability's cbm_verify reads that last
+# line, not the exit code; without it cbm_verify fails even when everything agrees (found 2026-12-28,
+# bisos.netbox). The verdict block comes first, so every slice of DRIFT_HELPERS includes it.
 DRIFT_HELPERS = '''
+# The verdict of driftCheck, for bisos.capability's cbm_verify, which reads the last line
+# "<name> verify: ok|fail ..." and not the exit code (bisos-pip/b Stage 4). A diff against a
+# generator is a finding, not a problem: hand overrides are legitimate. A problem is what
+# _problem() prints: something not installed, unreadable, unpinned or missing.
+_problems: list[str] = []
+
+
+def _problem(line: str) -> None:
+    print(line)
+    _problems.append(line.strip())
+
+
+def _verdictLine(name: str) -> str:
+    if not _problems:
+        return f"{name} verify: ok"
+    shown = "; ".join(_problems[:3]) + (f"; and {len(_problems) - 3} more" if len(_problems) > 3 else "")
+    return f"{name} verify: fail {len(_problems)} problem(s): {shown}"
+
+
 def _exists(path) -> bool:
     """Whether path exists, also inside a directory the invoker cannot search (e.g. /etc/grafana 750)."""
     try:
@@ -85,11 +107,11 @@ def _reportKvDrift(livePath, generated) -> None:
     """KEY=VALUE files (EnvironmentFiles): missing / differs / extra, as kafkaAdmin.cs does."""
     print(f"* {livePath}")
     if not _exists(livePath):
-        print("  not installed")
+        _problem("  not installed")
         return
     liveText = pyRunAs.as_root_readFromFile(livePath)
     if not liveText:
-        print(f"  cannot read {livePath}")
+        _problem(f"  cannot read {livePath}")
         return
     drift = kvDrift(liveText, generated)
     for key in drift["missing"]:
@@ -106,11 +128,11 @@ def _reportTextDrift(livePath, generated) -> None:
     """Structured files (YAML, INI): a unified diff against the generator."""
     print(f"* {livePath}")
     if not _exists(livePath):
-        print("  not installed")
+        _problem("  not installed")
         return
     liveText = pyRunAs.as_root_readFromFile(livePath)
     if not liveText:
-        print(f"  cannot read {livePath}")
+        _problem(f"  cannot read {livePath}")
         return
     diff = textDrift(liveText, generated)
     if diff:
@@ -124,11 +146,11 @@ def _reportUnitDrift(unitName, envFile) -> None:
     unitPath = pathlib.Path(f"/etc/systemd/system/{unitName}.service")
     print(f"* {unitPath}")
     if not unitPath.exists():
-        print("  not installed")
+        _problem("  not installed")
         return
     lacking = unitDrift(unitPath.read_text(), envFile)
     for line in lacking:
-        print(f"  missing  {line}")
+        _problem(f"  missing  {line}")
     if not lacking:
         print("  identity lines agree (User, Group, EnvironmentFile)")
 
@@ -136,7 +158,7 @@ def _reportUnitDrift(unitName, envFile) -> None:
 def _reportLink(link, pinned) -> None:
     print(f"* {link}")
     if not link.exists():
-        print("  not installed")
+        _problem("  not installed")
     elif link.resolve() != pinned:
         print(f"  points at {link.resolve()}, the pinned version is {pinned}")
     else:

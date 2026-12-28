@@ -152,6 +152,7 @@ BODY = EXAMPLES_HEAD + f'''
         _reportUnitDrift("pypi-browser", {i}.browserEnvFile)
         _reportPins()
 
+        print(_verdictLine("pypiserver"))
         return cmndOutcome
 
 
@@ -160,7 +161,7 @@ def _reportHtpasswd() -> None:
     path = {i}.htpasswdFile
     print(f"* {{path}}")
     if not _exists(path):
-        print("  not installed")
+        _problem("  not installed")
         return
     liveText = pyRunAs.as_root_readFromFile(path) or ""
     users = [line.split(":", 1)[0] for line in liveText.splitlines() if ":" in line]
@@ -186,13 +187,13 @@ def _reportVenvPins(title, python, pins) -> None:
     print(f"* {{title}}")
     installed = _installedVersions(python)
     if not installed:
-        print("  not installed")
+        _problem("  not installed")
         return
     off = 0
     for name, want in pins:
         got = installed.get(name)
         if got is None:
-            print(f"  missing  {{name}}   (pinned {{want}})"); off += 1
+            _problem(f"  missing  {{name}}   (pinned {{want}})"); off += 1
         elif got != want:
             print(f"  differs  {{name}}   pinned={{want}}   installed={{got}}"); off += 1
     if not off:

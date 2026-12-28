@@ -51,7 +51,7 @@ done
 nodeBase="$dst/py3/panels/bisos.$name/_nodeBase_/fullUsagePanel-en.org"
 [ -f "$nodeBase" ] && sed -i '/^\*   =Decedents=/d' "$nodeBase"
 
-mkdir -p "$dst/py3/bisos/$name" "$dst/py3/bin" "$dst/py3/tests" "$dst/tests"
+mkdir -p "$dst/py3/bisos/$name" "$dst/py3/bin" "$dst/py3/tests"
 [ -e "$dst/py3/bisos/$name/__init__.py" ] || : > "$dst/py3/bisos/$name/__init__.py"
 # The README panel is the repo's README.org, by symlink.
 ln -sfn ../../../../README.org "$dst/py3/panels/bisos.$name/README/fullUsagePanel-en.org"

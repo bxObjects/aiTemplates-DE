@@ -1,6 +1,6 @@
 ---
 name: cbm-authorship
-description: Use when authoring or modifying CBM (Capability Bundle Materialization) leaves — `cbmProc.spcs` planted files, `cbmProc-seed.cs`, the `cbm_*` Cmnd classes, or the `cbmProc.control`/`cbmProc.status` gate files. Covers the two-tier CBM/CBS layering (CBM sits on top of CBS via subprocess; it does NOT duplicate CBS content), the `cbmProc.spcs`-as-pointer pattern (`capabilityName` + `cbsSpec`), the service/usage sbom split (`<name>-sbom.pcs` + `<name>Usage-sbom.pcs`, joined only by the CBS through a `<name>Cbs-sbom.pcs` bundle), the two `cbm_*` verb families (control/status + materialize-subprocess), gate-as-Cmnd-body rationale, `cbsSpec` resolution (absolute path OR basename-via-PATH), and the non-invasive rule (never edit `cba_csu.py`, `cba_seed.py`, `cba_sysd_seed.py`, `cba_sysd_csu.py`). Load `spread-seeded-cs-commands` first for the underlying `.spcs` mechanism, and `walkable-tree-planting` if the CBM leaves will be walked from a branch.
+description: Use when authoring or modifying CBM (Capability Bundle Materialization) leaves — `cbmProc.spcs` planted files, `cbmProc-seed.cs`, the `cbm_*` Cmnd classes, or the `cbmProc.control`/`cbmProc.status` gate files. Covers the two-tier CBM/CBS layering (CBM sits on top of CBS via subprocess; it does NOT duplicate CBS content), the `cbmProc.spcs`-as-pointer pattern (`capabilityName` + `cbsSpec`), the service/usage sbom split (`<name>-sbom.pcs` + `<name>Usage-sbom.pcs`, joined only by the CBS through a `<name>Cbs-sbom.pcs` bundle), the two `cbm_*` verb families (control/status + materialize-subprocess), gate-as-Cmnd-body rationale, `cbsSpec` resolution (absolute path OR basename-via-PATH), the non-invasive rule (never edit `cba_csu.py`, `cba_seed.py`, `cba_sysd_seed.py`, `cba_sysd_csu.py`; one decided exception, the Materializer), and the Materializer itself: one CBS materialized from several leaves (e.g. an rpyc performer from `site/`, its invokers from `collective/`), `cba_seed.setup(materializers=)`, `--materializer`, `{materializer}` in a `verifySpec`, `cbaMaterializer.rpycPerfBinding`. Load `spread-seeded-cs-commands` first for the underlying `.spcs` mechanism, and `walkable-tree-planting` if the CBM leaves will be walked from a branch.
 ---
 
 # CBM (Capability Bundle Materialization) Authorship
@@ -252,6 +252,11 @@ The CBM layer is additive: it adds `cbmProc_seedInfo.py`, `cbmProc_seed.py`,
 `cbmProc_csu.py`, `cbmProc-seed.cs`, and does its work by *composition* in
 `cbmProc-seed.cs`'s csuList — not by modification.
 
+One decided exception (Mohsen, 2026-12-28): the Materializer is a CS param, so `cba_seed.py`
+(`setup(materializers=)`) and `cba_csu.py` (`cbs_materialize`, `cbs_assemble`, `cbs_reMaterialize` take
+`--materializer`) were changed, beside the new `cbaMaterializer.py`. Existing CBSs are unaffected (they
+accept the param and ignore it). Any other change to these files still needs the user's decision.
+
 ## Known gotcha: `cba_sysd_seed.plantWithWhich("cba-sysd.cs")`
 
 `cba_sysd_seed.plantWithWhich()` is hardcoded (line ~261) to accept only
@@ -353,6 +358,37 @@ an absolute `cbsSpec` (`/bisos/git/bxRepos/bisos-pip/<name>/py3/bin/<name>-cbs.p
 `cbmBootstrap-sbom.pcs`, and say so in the leaf's docstring. The CBS still names its sbom and
 assemble by basename, so the clone must be installed (`pypiProc.sh -i pkgReInstall`) after new
 `py3/bin` scripts. Once released: a bootstrap and a basename `cbsSpec`.
+
+## One CBS, several leaves: the Materializer
+
+The *Materializer* is a CapabilityQualifier: the branch of the CBM tree that requests a
+materialization, `<bxo>:<realm>/<capabilityType>` (e.g. `bro_rawBisosPlatform:site/rpyc`), read from the
+leaf's path. Model, Abode and Purpose are the platform's (the same for every CBS on it); the
+Materializer is the request's, so one CBS can be materialized differently from two leaves. Term:
+modelAndTerminology panel, `Materializer` and `Rpyc-Reach`; code: `bisos.capability.cbaMaterializer`.
+
+- Every leaf runs `<cbs> --materializer=<value> -i <verb>`; a CBS run directly has `direct` (realm
+  `collective`). A CBS that declares nothing ignores it.
+- A CBS opts in: `cba_seed.setup(..., materializers={"site": "systemd", "collective": "induct"})`. Then
+  another realm is CapabilityDisqualified (a usage error), the realm's seedType decides whether units are
+  installed, and the assemble is run as `<assemble> --materializer=<value> -i fullUpdate`.
+- Its assemble must accept the param: `"bisos.capability.cbaMaterializer"` in its csuList (regenerate
+  `csuListProc`), and `:parsOpt "materializer"` on `fullUpdate`, `verify` and what they call; branch on
+  `cbaMaterializer.realmOf(materializer)`. Never forward `--materializer` to an assemble that does not
+  declare it: it refuses the unknown param.
+- A leaf's `verifySpec` may name `{materializer}`: `"<name>-assemble.cs --materializer={materializer} -i verify"`.
+- An rpyc performer's SAP is bound by `cbaMaterializer.rpycPerfBinding(materializer)` -> `(perfIpAddr,
+  accessControl)`, given to `cs.ro`'s `ro_sapCreate` (`--perfIpAddr`, `--accessControl`): loopback on
+  Generic-Public and for `collective`; a sited Inner Rim `site` binding is not implemented (it raises).
+- A site-realm leaf (`sys/cbm/site/<type>/<name>/`) lives in the platform's own tree; on a sited
+  platform only the platform that serves the site enables it. On Generic-Public, `/bisos/site` is the
+  dummy site `bro_rawBisosSite`: enable both leaves, and the platform serves and uses its own site, so the
+  sited path is regression-tested on one machine (a site store there is a bro_ whose writes `.gitignore`
+  ignores, e.g. `bro_rawBisosSiteRegistrars`).
+
+Exemplars (2026-12-28): `bisos-pip/siteRegistrars/py3/bin/siteRegistrars-cbs.pcs` with
+`siteRegistrars-assemble.cs` (leaves `site/rpyc/siteRegistrars/`: the performer, and
+`collective/rpyc/siteRegistrars/`: the invokers); `bisos-pip/facter/py3/bin/facter-cbs.pcs`.
 
 ## When authoring a NEW CBM leaf
 

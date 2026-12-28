@@ -49,6 +49,10 @@ Each is a real decision; propose a default, do not silently pick.
    of the consistency. **Python programs** (no tarball; PyPI is the release): exact pins into
    the shared venv `/bisos/venv/py3/asc`, or, only for a demonstrated conflict, an isolated venv
    of their own (§7a). A Python *CLI* on the usage side goes through pipx (`/bisos/pipx`).
+   **Check PyPI too** (`https://pypi.org/pypi/<name>/json`) even for a program that looks like an
+   application: NetBox's GitHub releases carry no checksums, while PyPI has its wheel with digests and
+   a "wheel mode" (code in the venv, an external instance root, `NETBOX_ROOT`). A wheel with published
+   digests beats a checksum-less tarball (exemplar: bisos.netbox).
 2. **Usage side.** What a host needs to *use* the service without running it: the separately
    packaged tools that talk to it (promtool, gcx, a client C library). Python libraries are
    *named* in the usage sbom's readme, not installed (they go in each consumer's venv). If
@@ -174,6 +178,13 @@ functions. Everything else imports it; nothing else holds a fact.
      record which, and refuse others.
   5. *pipx is not the answer*: it is for CLIs (it refuses a package with no entry point, and
      manages the venv itself). Keep it for usage-side CLIs like twine.
+- **An sdist in the set** (a compiled extension with no wheel, e.g. `psycopg-c` from NetBox's
+  `psycopg[c]`): `--require-hashes` with build isolation cannot fetch its build backend unhashed. Pin
+  the backend's packages *and their own requirements* (`setuptools`, `wheel`, `packaging`) in the set,
+  install them first as their own hashed stage --- its `pip check` must pass, which is why `packaging`
+  is there --- then the whole set with `--no-build-isolation`; the compiler and headers go in the apt
+  list (gcc, libpq-dev, python3.13-dev). Exemplar: `netboxInfo.venvSetupScript()` (devpi's
+  `isolatedVenvSetupScript` plus a `pipArgs` argument).
 - **Making the hashed set**: in a scratch venv from the same Python, `pip download -d dl <pins>`;
   sha256 each file; check every hash against PyPI's published digest
   (`https://pypi.org/pypi/<name>/<version>/json` → `urls[].digests.sha256`); install it into a
@@ -288,7 +299,8 @@ pyflakes on every generated file.
 ```bash
 # setup.py's scripts list is dblock-generated: until Blee regenerates it, list every
 # bin/*.cs|.pcs|.spcs in generated form (see bisos-pip-setup-py)
-/bisos/venv/py3/bisos3/bin/pip install --no-deps --no-build-isolation -e py3
+# a dev host: into dev-bisos3, first on PATH (where devpi's editable install is)
+/bisos/venv/py3/dev-bisos3/bin/pip install --no-deps --no-build-isolation -e py3
 cd /bisos/venv/py3/devbin && for f in <repo>/py3/bin/*; do ln -sfn "$f" "$(basename $f)"; done
 ```
 
@@ -322,9 +334,13 @@ driftCheck` agrees everywhere. Run `cbs_materialize` again: rc 0, nothing re-dow
 - The `_nodeBase_` panel: Overview + Entry points.
 - AI-DevStatus.org and AI-WorkPlan.org of the new repo; banna's notes; an AI-Outputs entry for any
   framework finding.
+- The clone list: add `bisos-pip/<name>` to bsip4's `bin/bxRepos-gitist.pcs` (repos beyond bisos.common's
+  registry), so every platform clones it (`cbm-authorship`, "A new bisos-pip package as a capability").
 
-Left for the user/Blee: dblock refresh (particulars, csInfo, setup.py, panel navigator), commits,
-and planting the CBM leaf in `bro_rawBisos` (`sys/cbm/collective/hereWeb/<name>/`).
+Left for the user/Blee: commits and releases. Claude regenerates the dblocks itself through Blee
+(particulars, csInfo, setup.py's scripts/version/requires, panel navigator) and plants the CBM leaf in
+`bro_rawBisos` at `sys/cbm/<realm>/hereWeb/<name>/`: `collective` by default, `site` for one per site
+(bisos.netbox), the CBS then declaring `materializers=` (`cbm-authorship`, the Materializer).
 
 ## Pitfalls already found
 
