@@ -281,6 +281,10 @@ parts file that defines `SUMMARY`, `DESCRIPTION`, `IMPORTS` and `BODY`:
 python3 <skill>/tools/makeCs.py <name>Admin.cs <name>Admin <parts>.py     # run in py3/bin
 ```
 
+The generated file carries kafkaAdmin's csuList src block with every entry commented out: write the
+`.cs`'s own modules into that block (e.g. `"bisos.b.cs.ro"` and the csus whose params it needs), then
+regenerate the `csuListProc` dblock (`dblock-authoring`: the update reads the src block, not a `setq`).
+
 `tools/csParts.py` gives `cmndHead(name)`, `EXAMPLES_HEAD`, `desc(text)` (the generated classHead
 blocks, in their exact form) and `DRIFT_HELPERS` (`_exists`, `_reportKvDrift`, `_reportTextDrift`,
 `_reportUnitDrift`, `_reportLink`). `tools/exampleAdminParts.py` and `exampleQuickParts.py` are

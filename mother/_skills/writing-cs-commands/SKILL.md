@@ -297,6 +297,9 @@ literal(f"evince {pdf}")
 - Do NOT derive a command from another command class or from a base that
   derives from `cs.Cmnd` --- it will never dispatch (see "How PyCS finds a
   command"). Use a mixin plus `cs.Cmnd` as a direct base.
+- Do NOT name a command like a module the same file imports: the class shadows
+  the module there (`type object 'cmdbCollect' has no attribute 'collect'`).
+  Import the module under an alias (`from bisos.cmdb import cmdbCollect as recordLib`).
 
 ## Reference examples
 

@@ -137,10 +137,13 @@ the elisp, reads `b:py:cs:csuList`, and regenerates all the Python wiring —
 the `from ... import ...` statements, `csuList = [...]`, and the
 `g_extraParams()` body.
 
-Through `emacsclient` (e.g. a csxu copied from another, with its list changed), set the variable
-yourself, then update that one dblock (`bs-blee-emacs-server`, "One dblock", with the header
-`^####\\+BEGIN: b:py3:cs:framework/csuListProc`): `(setq b:py:cs:csuList (list "<module>" ...))`
-first. Do not run the src block with `org-babel-execute-src-block` in the `.cs` buffer: combined with
+Through `emacsclient` (e.g. a csxu copied from another, with its list changed): **edit the list in the
+src block itself**, then update that one dblock (`bs-blee-emacs-server`, "One dblock", with the header
+`^####\\+BEGIN: b:py3:cs:framework/csuListProc`). The update reads the src block's list, so a
+`(setq b:py:cs:csuList ...)` sent first is overridden whenever the block exists: with its entries
+commented out, the regenerated `csuList = [ ]` came out empty (2026-12-28). The `setq` matters only for
+a csxu with no src block.
+Do not run the src block with `org-babel-execute-src-block` in the `.cs` buffer: combined with
 a whole-buffer update it failed ("rx '**' range error") and left the old imports (2026-12-25).
 
 **Do NOT hand-edit the generated Python inside the dblock.** To add a new CSU,
