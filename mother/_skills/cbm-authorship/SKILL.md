@@ -37,8 +37,13 @@ The layering (raw platform, generic packages as the base, `.internal` regression
 CapabilityBPOs later) and the catalog of planted and planned leaves with their gates are in
 `/bisos/git/bxRepos/bxGenesis/start/rawBisosCBMs/README.org`.
 When you plant a leaf or change its gate, update that README's tables and `branchesOrdered` in the
-`ftoBranchProc.spcs` of the leaf's branch (each branch has its own: `collective/hereWeb`,
-`collective/induct`).
+`ftoBranchProc.spcs` of the leaf's branch (each walked directory has its own).
+
+`sysCbmManage.cs -i fullyMaterialize` (and `fullyVerify`) walks the roots in this order:
+`collective/induct`, `collective/sysd` (`earlierWalkRoots`), `collective/hereWeb`, `pals`, then `site`,
+`collective/rpyc`, `platform` (`laterWalkRoots`), all in bisos.capability's `sysCbmManage_csu.py`. A new
+walked root (a new machinery or realm) goes into one of those lists, or it is never materialized by the
+full walk; walking from `collective/` itself does not respect `branchesOrdered`.
 
 ## The `cbmProc.spcs` file shape
 
@@ -470,11 +475,22 @@ and skips the units because the type is not `systemd`. The leaf goes under
 - In the assemble's checks, judge a probe by its exit status or its last line, never by exact
   stdout: libraries print banners (`import pygame` prints "Hello from the pygame community"), and
   an exact match then reports a present module as missing.
-- `collective/induct` has its own `ftoBranchProc.spcs`, walked after `hereWeb` and `pals` (since
-  2026-11-13); a new leaf goes into its `branchesOrdered`.
+- `collective/induct` has its own `ftoBranchProc.spcs`, walked first (before `collective/sysd` and
+  `hereWeb`); a new leaf goes into its `branchesOrdered`.
 
 Exemplar (2026-11-01): `bisos-pip/vscodeClaude/py3/bin/vscodeClaude-cbs.pcs`,
 `vscodeClaude-assemble.cs`, leaf `collective/induct/vscodeClaude/`.
+
+## Supplementary groups a capability brings
+
+A package that creates a group (docker, libvirt, kvm) is the capability that adds it, not bsip's
+central `supplementaryGroupsList`: name the groups in `<name>Info.py` (`groups = ["docker"]`), call
+`cba_groups.groupsAdd(groups, platformAccts.capabilityGroupsAccts())` in the assemble's `fullUpdate`
+(after the sbom created the group) and `cba_groups.groupsCheck(...)` in its verify. The accounts come
+from bisos.banna `platformAccts` (bisos, bystar). Membership is read from `/etc/group`, not `id`: a
+process keeps the groups it started with, so a new member has the group only in a new login; a step
+that needs it in the same run goes through `sudo -u <acct>` or `sg <group>`. Exemplars:
+`dockerProc-assemble.cs`, `kvm-assemble.cs` (`groupsUpdate`, `groupsCheck`).
 
 ## What NOT to do
 

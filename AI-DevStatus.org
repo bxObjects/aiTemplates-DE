@@ -116,6 +116,11 @@ commands --- =blee-panels/AI-Activity.org= "Panels Run Commands: Make Them Click
     (the =cs-u= imports dblock brings =csParam= and =collections=; never name a helper like a Cmnd),
     dblock-authoring (=csuListProc= through emacsclient: =setq b:py:cs:csuList=, then that one dblock),
     comeega-authorship (=bash -n= stops at the first =_CommentBegin_=).
+  - <2026-12-29> Skill edits from a session rooted at bisos-pip/av (/bx-skills-improve):
+    walkable-tree-planting (a CBM branch sets =leavesOrdered = []=, or each leaf is visited twice),
+    cbm-authorship (the full walk order and its walk-root lists; supplementary groups via =cba_groups=),
+    cbm-package-authorship (PostgreSQL is bisos.postgres's server; a tenant adds its role and database),
+    bs-blee-emacs-server (open a repo file by =/bisos/git/bxRepos/...= for its "This File:" line).
 
 # Local Variables:
 # eval: (setq-local toc-org-max-depth 4)

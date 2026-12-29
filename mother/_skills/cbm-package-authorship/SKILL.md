@@ -25,8 +25,12 @@ through pipx (pypiserver), devpi-client through pipx (devpi), glab as a tarball 
 pypiserver has the `asc` venv plus an isolated one, devpi an isolated one only (§7a). geneweb's
 usage side is its own command-line tools (GEDCOM import/export) from the same zip.
 
-`bisos.airflow` and `bisos.postgres` predate the pattern in parts (airflow: one sbom; postgres:
-bedrock, no web UI). Do not copy their deviations.
+`bisos.airflow` predates the pattern in parts (one sbom). Do not copy its deviations.
+
+A package that needs PostgreSQL uses bisos.postgres's server (the leaf `collective/sysd/postgres`,
+walked before `hereWeb` and `site`): its sbom adds only its role and database (peer auth), after
+checking a cluster is online, and never installs `postgresql` nor sets `max_connections`. Models:
+netbox's `netboxDbSetup`, airflow's `airflowPostgresSetup`.
 
 The leaf-level CBM rules (pointer, gate, `cbm_*` verbs) and the sbom-split rules are in
 `cbm-authorship`. This skill is the package around them.

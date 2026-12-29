@@ -134,7 +134,8 @@ git -C <repo> diff -- <file>
 *A file not open in the user's Blee*: open it there by the path its links use (a panel's
 `/bisos/panels/...` form, as its "This File" line shows), update the one block as above, and kill the
 buffer again --- only if you opened it (`(find-buffer-visiting f)` was nil before). Or use `bx-dblock`
-(whole file, below), or a fresh Blee.
+(whole file, below), or a fresh Blee. A repo file is opened by `/bisos/git/bxRepos/...`, never
+`/bisos/git/auth/...`: the particulars dblock's "This File:" line takes the path it was opened by.
 
 Verified 2026-12-24 in the user's Blee: on a panel section already current (byte-identical result), and
 on a panel not open there whose `terseTreeNavigator` named sub-panels that had become symlinks (opened,

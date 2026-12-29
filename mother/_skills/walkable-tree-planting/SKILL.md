@@ -260,6 +260,11 @@ ignored). They do not reach leaves one or more plain directories below (e.g.
 their level. Without a list, children are walked in sorted order. (A redesign,
 `childNodesOrdered`, is a TODO in `bisos.fileObj`'s AI-WorkPlan, Stage 3.)
 
+In a CBM branch (children are leaf directories), always set `leavesOrdered = []` and pass it to
+`setup()` beside `branchesOrdered`: without it each leaf is visited twice, once as a branch and once as
+a leaf, so a `cbm_materialize` walk materializes it twice (found 2026-12-29 in `platform/`). Check with
+`./ftoBranchProc.spcs -i fto_treeList`: one line per leaf.
+
 ## Generic lifecycle verbs --- `fto_prepare` ... `fto_status` (bisos.fileObj)
 
 `bisos.fileObj` defines one lifecycle vocabulary for every kind of walkable
