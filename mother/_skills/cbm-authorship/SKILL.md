@@ -1,6 +1,6 @@
 ---
 name: cbm-authorship
-description: Use when authoring or modifying CBM (Capability Bundle Materialization) leaves — `cbmProc.spcs` planted files, `cbmProc-seed.cs`, the `cbm_*` Cmnd classes, or the `cbmProc.control`/`cbmProc.status` gate files. Covers the two-tier CBM/CBS layering (CBM sits on top of CBS via subprocess; it does NOT duplicate CBS content), the `cbmProc.spcs`-as-pointer pattern (`capabilityName` + `cbsSpec`), the service/usage sbom split (`<name>-sbom.pcs` + `<name>Usage-sbom.pcs`, joined only by the CBS through a `<name>Cbs-sbom.pcs` bundle), the two `cbm_*` verb families (control/status + materialize-subprocess), gate-as-Cmnd-body rationale, `cbsSpec` resolution (absolute path OR basename-via-PATH), the non-invasive rule (never edit `cba_csu.py`, `cba_seed.py`, `cba_sysd_seed.py`, `cba_sysd_csu.py`; one decided exception, the Materializer), and the Materializer itself: one CBS materialized from several leaves (e.g. an rpyc performer from `site/`, its invokers from `collective/`), `cba_seed.setup(materializers=)`, `--materializer`, `{materializer}` in a `verifySpec`, `cbaMaterializer.rpycPerfBinding`. Load `spread-seeded-cs-commands` first for the underlying `.spcs` mechanism, and `walkable-tree-planting` if the CBM leaves will be walked from a branch.
+description: Use when authoring or modifying CBM (Capability Bundle Materialization) leaves — `cbmProc.spcs` planted files, `cbmProc-seed.cs`, the `cbm_*` Cmnd classes, or the `cbmProc.control`/`cbmProc.status` gate files. Covers the two-tier CBM/CBS layering (CBM sits on top of CBS via subprocess; it does NOT duplicate CBS content), the `cbmProc.spcs`-as-pointer pattern (`capabilityName` + `cbsSpec`), the service/usage sbom split (`<name>-sbom.pcs` + `<name>Usage-sbom.pcs`, joined only by the CBS through a `<name>Cbs-sbom.pcs` bundle), the two `cbm_*` verb families (control/status + materialize-subprocess), gate-as-Cmnd-body rationale, `cbsSpec` resolution (absolute path OR basename-via-PATH), the non-invasive rule (never edit `cba_csu.py`, `cba_seed.py`, `cba_sysd_seed.py`, `cba_sysd_csu.py`; decided exceptions: the Materializer, the PlatformModel qualifier, pkgd units), the tree shape `<realm>[/<subRealm>...]/<machinery>/<name>` (machinery: `induct` no units, `sysd`, `hereWeb`, `hereMail`, `rpyc`), the PlatformModel qualifier (`cba_seed.setup(platformModels=)`, checked before the sbom) and pkgd units (`cba_sysd_seed.sysdUnitPkgd`: unit files that come with a package), and the Materializer itself: one CBS materialized from several leaves (e.g. an rpyc performer from `site/`, its invokers from `collective/`), `cba_seed.setup(materializers=)`, `--materializer`, `{materializer}` in a `verifySpec`, `cbaMaterializer.rpycPerfBinding`. Load `spread-seeded-cs-commands` first for the underlying `.spcs` mechanism, and `walkable-tree-planting` if the CBM leaves will be walked from a branch.
 ---
 
 # CBM (Capability Bundle Materialization) Authorship
@@ -45,7 +45,7 @@ When you plant a leaf or change its gate, update that README's tables and `branc
 A CBM leaf is a directory with two files, and optionally a third:
 
 ```
-sys/cbm/<realm>/<capabilityType>/<capabilityName>/
+sys/cbm/<realm>[/<subRealm>...]/<machinery>/<capabilityName>/
 ├── cbmProc.spcs           # THE pointer + atexit hook (executable)
 ├── cbmProc.control        # gate state: available | enabled | disabled
 └── cbmBootstrap-sbom.pcs  # optional: what the CBS needs first (executable)
@@ -255,7 +255,10 @@ The CBM layer is additive: it adds `cbmProc_seedInfo.py`, `cbmProc_seed.py`,
 One decided exception (Mohsen, 2026-12-28): the Materializer is a CS param, so `cba_seed.py`
 (`setup(materializers=)`) and `cba_csu.py` (`cbs_materialize`, `cbs_assemble`, `cbs_reMaterialize` take
 `--materializer`) were changed, beside the new `cbaMaterializer.py`. Existing CBSs are unaffected (they
-accept the param and ignore it). Any other change to these files still needs the user's decision.
+accept the param and ignore it). Decided exceptions (Mohsen, 2026-12-29): the PlatformModel qualifier
+(`cba_seed.setup(platformModels=)`, checked in `cbs_materialize`, beside the new `cbaPlatformModel.py`) and
+pkgd units (`SysdUnit.pkgd`, `cba_sysd_seed.sysdUnitPkgd()`, and `sysdUnitsProc`'s status/ensure for them).
+Any other change to these files still needs the user's decision.
 
 ## Known gotcha: `cba_sysd_seed.plantWithWhich("cba-sysd.cs")`
 
@@ -390,6 +393,28 @@ Exemplars (2026-12-28): `bisos-pip/siteRegistrars/py3/bin/siteRegistrars-cbs.pcs
 `siteRegistrars-assemble.cs` (leaves `site/rpyc/siteRegistrars/`: the performer, and
 `collective/rpyc/siteRegistrars/`: the invokers); `bisos-pip/facter/py3/bin/facter-cbs.pcs`.
 
+## Where it may run: the PlatformModel qualifier; units that come with packages (pkgd)
+
+The PlatformModel is detected (bisos.platform `platformBxo.platformModelDetect()`): exactly one value of a
+closed enum or an error, dotted and lowercase --- `pure`, `host.kvm`, `guest.<vm>`,
+`container.<engine>.<sysd|confined>` (`platformBxo.cs -i platformModel`). Terms: modelAndTerminology panel,
+`PlatformModel`, `CapabilityQualifier`.
+
+- A CBS that applies only to some platforms declares glob patterns:
+  `cba_seed.setup(..., platformModels=["pure", "host.*", "guest.*"])`. `cbs_materialize` checks the detected
+  model *before the sbom* and reports CapabilityDisqualified (a usage error) otherwise. None: any platform.
+  Keep the patterns in the package's Info module, and reuse them in the assemble's checks
+  (`cbaPlatformModel.qualify(patterns)` -> `(qualified, model)`).
+- Units whose files come with an apt package (docker.service, libvirtd.socket) are *pkgd*:
+  `cba_sysd_seed.setup(sysdUnitsList=[cba_sysd_seed.sysdUnitPkgd("docker.service"), ...])`. ensure
+  enables and starts them (`sudo systemctl enable --now`), status shows them; no seeded `-sysd.pcs`. Such a
+  CBS is `seedType="systemd"` and its leaf goes under a `sysd` machinery.
+- `cbs_materialize` runs the sbom, then the assemble's `fullUpdate`, then the units: checks of the units
+  belong in a separate `fullVerify` (the leaf's `verifySpec`), not in `fullUpdate`.
+
+Exemplars (2026-12-29): `bisos-pip/dockerProc/py3/bin/dockerProc-cbs.pcs` (pure, host.*, guest.*) and
+`bisos-pip/kvm/py3/bin/kvm-cbs.pcs` (pure, host.kvm), leaves `platform/virt/sysd/{dockerProc,kvm}/`.
+
 ## When authoring a NEW CBM leaf
 
 Steps (in order):
@@ -401,11 +426,13 @@ Steps (in order):
    convention dictates: the `py3/bin/` of the bisos-pip package that provides the capability
    (`bisos.webCap` for nginx, reactPlus, django, gunicorn; moved there from `/bisos/asc/web/bin/`
    on 2026-10-18).
-2. **Choose realm + capabilityType** for the CBM leaf:
-   `sys/cbm/<realm>/<capabilityType>/<capabilityName>/`. Realms today:
-   `platform`, `site`, `pals`, `user`, `collective`. Capability types today:
-   `hereWeb` (HTTP via `.internal`), `hereMail` (mail via `.internal`), `rpyc` (PyCS
-   performer), `induct` (non-service install).
+2. **Choose realm, sub-realms and machinery** for the CBM leaf:
+   `sys/cbm/<realm>[/<subRealm>...]/<machinery>/<capabilityName>/`. Realms today:
+   `platform`, `site`, `pals`, `user`, `collective`. Sub-realms group within a realm (optional; e.g.
+   `platform/virt`: what makes the platform an enclosure of others). The machinery is what is in use:
+   `induct` (no units), `sysd` (units run), `hereWeb` (sysd + nginx + `.internal`), `hereMail`, `rpyc`
+   (sysd + a SAP). The Materializer is `<bxo>:<realm>[/<subRealm>...]/<machinery>`; each new directory
+   level that is walked gets its own `ftoBranchProc.spcs`.
 3. **Write the leaf's `cbmProc.spcs`** — the ~10-line pointer. Set
    `capabilityName` and `cbsSpec`. `chmod +x` it.
 4. **Create `cbmProc.control`** with contents `available` (initial safe state).
@@ -417,6 +444,10 @@ Steps (in order):
    - `./cbmProc.spcs -i cbm_materialize` → should skip + audit to `.status` (`cbm_status` shows where)
    - `./cbmProc.spcs -i cbm_enable` → flips to `enabled`
    - `./cbmProc.spcs -i cbm_materialize` → subprocess-invokes CBS
+   - On a platform the CBS must refuse (e.g. developing in a container): first check
+     `cbaPlatformModel.qualify(patterns)` in Python says False, then `cbm_enable`, `cbm_materialize`
+     (expect CapabilityDisqualified before the sbom), `cbm_available` again. Read the output, not the
+     status log: it says `ran: cbs_materialize ok` anyway (g_csMain's exit code).
 7. **If the leaf will be walked**, ensure a `ftoBranchProc.spcs` exists at
    an ancestor directory. See `walkable-tree-planting` skill.
 
@@ -450,8 +481,8 @@ Exemplar (2026-11-01): `bisos-pip/vscodeClaude/py3/bin/vscodeClaude-cbs.pcs`,
 - Do NOT include `cba_seed.setup(...)` or `cba_sysd_seed.setup(...)` in a
   `cbmProc.spcs`. CBS content lives in the CBS file, not the CBM leaf.
 - Do NOT edit `cba_csu.py`, `cba_seed.py`, `cba_sysd_seed.py`,
-  `cba_sysd_csu.py`, or `cbm_csu.py`. These ship as-is; CBM composes them,
-  not modifies them.
+  `cba_sysd_csu.py`, or `cbm_csu.py` beyond the decided exceptions (see the
+  non-invasive rule). These ship as-is; CBM composes them, not modifies them.
 - Do NOT add gate logic to `cbmProc-seed.cs`. Gate lives in Cmnd bodies.
   If you see `_applyControlGate()` or `sys.exit(0)` there, that's a
   regression to the earlier (rejected) design.
