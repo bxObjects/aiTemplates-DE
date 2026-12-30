@@ -137,6 +137,10 @@ the elisp, reads `b:py:cs:csuList`, and regenerates all the Python wiring —
 the `from ... import ...` statements, `csuList = [...]`, and the
 `g_extraParams()` body.
 
+A file derived by copying another keeps the source's file-level dblocks, which name the file and its
+panel: regenerate its `b:prog:file/particulars` and `b:py3:file/particulars-csInfo` in Blee, one at a
+time, and never edit their values (2026-12-30: a hand-edited panel name in `particulars-csInfo`).
+
 Through `emacsclient` (e.g. a csxu copied from another, with its list changed): **edit the list in the
 src block itself**, then update that one dblock (`bs-blee-emacs-server`, "One dblock", with the header
 `^####\\+BEGIN: b:py3:cs:framework/csuListProc`). The update reads the src block's list, so a

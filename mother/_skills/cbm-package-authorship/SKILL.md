@@ -94,6 +94,11 @@ Download each tarball into the scratchpad, check it against the *published* chec
 top directory name (with or without the architecture) or its absence (gcx has none →
 `hasTopDir=False`). Record version and checksum in `<name>Info.py` only after both match.
 
+A pinned release's assets can be withdrawn upstream (geneweb 7.1.0-beta2: 404 on a fresh platform,
+2026-12-29). Re-pin to the newest release: its digest and layout as above, its libraries (`readelf -d`,
+not `ldd`, which may run it), the unit's arguments (`--help`, a dry start such as gwd's `--check`), and
+the data-format notes in its CHANGES (geneweb beta3: new options, a new base format).
+
 ## 4. Scaffold the repo
 
 ```bash

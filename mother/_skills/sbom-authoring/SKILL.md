@@ -18,6 +18,11 @@ only; there is **no `dnf`/`rpm` support**. For RHEL/dnf hosts, package lists
 must be handled manually (or captured as reference data) until `bisos.sbom`
 grows dnf support.
 
+**pipx is held below 1.20 in bisos3** (bsip4 `lcaPythonCommonBinsPrep.sh`): pipx 1.20 and later refuse a
+`PIPX_HOME` that other accounts can change, with no override, and `/bisos/pipx` is shared on purpose
+(group bisos, 2775). "pipx rejected the write permissions", or a `PermissionError` on
+`/bisos/pipx/venvs/.<app>.lock`, means a newer pipx got in (a fresh deb13 platform, 2026-12-29).
+
 ## Self-contained by default
 
 An `-sbom.pcs` is meant to be simple: list the `ap()` / `pp()` / `pipxPkg()` entries inline, with a

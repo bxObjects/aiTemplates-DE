@@ -121,6 +121,13 @@ commands --- =blee-panels/AI-Activity.org= "Panels Run Commands: Make Them Click
     cbm-authorship (the full walk order and its walk-root lists; supplementary groups via =cba_groups=),
     cbm-package-authorship (PostgreSQL is bisos.postgres's server; a tenant adds its role and database),
     bs-blee-emacs-server (open a repo file by =/bisos/git/bxRepos/...= for its "This File:" line).
+  - <2026-12-30> Skill edits from a session rooted at bisos-pip/av (/bx-skills-improve, and with the
+    work): cbm-authorship (rpyc Perf and Inv as two capabilities, each with its own CBS, assemble and leaf;
+    =cbs_qualify= and the =disqualified= status; convert a leaf to a bootstrap in the session that releases
+    its package), sbom-authoring (bisos3's pipx held below 1.20: pipx 1.20+ refuses the shared
+    =/bisos/pipx=), cbm-package-authorship (a withdrawn upstream asset: how to re-pin), bs-blee-emacs-server
+    (anchor a dblock search on =BEGIN:=), astro-site-authorship (Rolldown's thread pool on many-CPU hosts:
+    =RAYON_NUM_THREADS=), dblock-authoring (a copied file's particulars, regenerated, never edited).
 
 # Local Variables:
 # eval: (setq-local toc-org-max-depth 4)

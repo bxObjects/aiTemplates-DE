@@ -191,6 +191,8 @@ rawBisosCBMs README's tables when the leaf is in the rawBisosCbm set.
 ## Pitfalls
 
 - **`npm ci` fails with EUSAGE**: no `site/package-lock.json`; `npm install` once and commit it.
+- **"Rolldown panicked ... The global thread pool has not been initialized" (WouldBlock)**: too many
+  threads on a many-CPU host or container (96 CPUs, 2026-12-30); build with `RAYON_NUM_THREADS=8`.
 - **"See<a>Capabilities</a>" without a space**: `compressHTML` must be `false` in `astro.config.mjs`.
 - **A page without its body** (an empty article): the body is not `contentBody.html` — the readers also
   take `content.html` and `contentPreface.html`; anything else is not read.

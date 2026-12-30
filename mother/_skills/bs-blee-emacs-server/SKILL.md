@@ -82,7 +82,9 @@ buffer --- then updates. That function (loaded from env3 `legacy/bx-dblock-lib.e
 `poly-dblock.el`) maps the mode to the marker: `;;;#+BEGIN:` elisp, `%%%#+BEGIN:` LaTeX,
 `####+BEGIN:` org-mode, shell, HTML and the default, but `#+BEGIN:` at column 0 in
 `org-msg-edit-mode` (`.orgMsg` mailings). "Not at a dynamic block" means the regexp is not this
-buffer's: set it and retry. Never rewrite a file's markers to fit the current regexp.
+buffer's: set it and retry. Never rewrite a file's markers to fit the current regexp. It also comes
+when the search for the dblock lands on a line that only names it (`setup.py` has a
+`# b:py3:pypi:setup/<name>` comment above each): anchor the search on `BEGIN: <dblock>`.
 
 Regenerating acts in the user's Emacs and writes the file. A session started with `emacs=<socket>`
 and asked to work on panels or dblocks has the user's agreement for the files it changed: regenerate

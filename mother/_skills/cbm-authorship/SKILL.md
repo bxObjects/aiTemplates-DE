@@ -1,6 +1,6 @@
 ---
 name: cbm-authorship
-description: Use when authoring or modifying CBM (Capability Bundle Materialization) leaves — `cbmProc.spcs` planted files, `cbmProc-seed.cs`, the `cbm_*` Cmnd classes, or the `cbmProc.control`/`cbmProc.status` gate files. Covers the two-tier CBM/CBS layering (CBM sits on top of CBS via subprocess; it does NOT duplicate CBS content), the `cbmProc.spcs`-as-pointer pattern (`capabilityName` + `cbsSpec`), the service/usage sbom split (`<name>-sbom.pcs` + `<name>Usage-sbom.pcs`, joined only by the CBS through a `<name>Cbs-sbom.pcs` bundle), the two `cbm_*` verb families (control/status + materialize-subprocess), gate-as-Cmnd-body rationale, `cbsSpec` resolution (absolute path OR basename-via-PATH), the non-invasive rule (never edit `cba_csu.py`, `cba_seed.py`, `cba_sysd_seed.py`, `cba_sysd_csu.py`; decided exceptions: the Materializer, the PlatformModel qualifier, pkgd units), the tree shape `<realm>[/<subRealm>...]/<machinery>/<name>` (machinery: `induct` no units, `sysd`, `hereWeb`, `hereMail`, `rpyc`), the PlatformModel qualifier (`cba_seed.setup(platformModels=)`, checked before the sbom) and pkgd units (`cba_sysd_seed.sysdUnitPkgd`: unit files that come with a package), and the Materializer itself: one CBS materialized from several leaves (e.g. an rpyc performer from `site/`, its invokers from `collective/`), `cba_seed.setup(materializers=)`, `--materializer`, `{materializer}` in a `verifySpec`, `cbaMaterializer.rpycPerfBinding`. Load `spread-seeded-cs-commands` first for the underlying `.spcs` mechanism, and `walkable-tree-planting` if the CBM leaves will be walked from a branch.
+description: Use when authoring or modifying CBM (Capability Bundle Materialization) leaves — `cbmProc.spcs` planted files, `cbmProc-seed.cs`, the `cbm_*` Cmnd classes, or the `cbmProc.control`/`cbmProc.status` gate files. Covers the two-tier CBM/CBS layering (CBM sits on top of CBS via subprocess; it does NOT duplicate CBS content), the `cbmProc.spcs`-as-pointer pattern (`capabilityName` + `cbsSpec`), the service/usage sbom split (`<name>-sbom.pcs` + `<name>Usage-sbom.pcs`, joined only by the CBS through a `<name>Cbs-sbom.pcs` bundle), the two `cbm_*` verb families (control/status + materialize-subprocess), gate-as-Cmnd-body rationale, `cbsSpec` resolution (absolute path OR basename-via-PATH), the non-invasive rule (never edit `cba_csu.py`, `cba_seed.py`, `cba_sysd_seed.py`, `cba_sysd_csu.py`; decided exceptions: the Materializer, the PlatformModel qualifier, pkgd units), the tree shape `<realm>[/<subRealm>...]/<machinery>/<name>` (machinery: `induct` no units, `sysd`, `hereWeb`, `hereMail`, `rpyc`), the PlatformModel qualifier (`cba_seed.setup(platformModels=)`, checked before the sbom) and pkgd units (`cba_sysd_seed.sysdUnitPkgd`: unit files that come with a package), and the Materializer itself: one CBS materialized from several leaves (e.g. a performer bound per branch: `collective/` loopback, `site/` the site's network), and the Perf/Inv split of an rpyc capability (`<name>Perf` and `<name>Inv`: two CBSs, two leaves), `cba_seed.setup(materializers=)`, `--materializer`, `{materializer}` in a `verifySpec`, `cbaMaterializer.rpycPerfBinding`. Load `spread-seeded-cs-commands` first for the underlying `.spcs` mechanism, and `walkable-tree-planting` if the CBM leaves will be walked from a branch.
 ---
 
 # CBM (Capability Bundle Materialization) Authorship
@@ -365,9 +365,20 @@ A package not yet on PyPI cannot be bootstrapped (`pp("bisos.<name>")` would fai
 an absolute `cbsSpec` (`/bisos/git/bxRepos/bisos-pip/<name>/py3/bin/<name>-cbs.pcs`) and no
 `cbmBootstrap-sbom.pcs`, and say so in the leaf's docstring. The CBS still names its sbom and
 assemble by basename, so the clone must be installed (`pypiProc.sh -i pkgReInstall`) after new
-`py3/bin` scripts. Once released: a bootstrap and a basename `cbsSpec`.
+`py3/bin` scripts. Once released: a bootstrap and a basename `cbsSpec`. Convert the leaf in the session
+that releases the package: until then it fails on any fresh platform, where the clone is not installed
+(av, netbox, kvm, 2026-12-29: `av-sbom.pcs: command not found`, `No module named 'bisos.kvm'`). A leaf
+whose bootstrap needs new files is pushed only after the release that carries them.
 
 ## One CBS, several leaves: the Materializer
+
+*An rpyc performer and its invokers are two capabilities, not one CBS with two variants* (2026-12-30,
+Mohsen): `<name>Perf` and `<name>Inv`, each with its own CBS and assemble (`<name>Perf-cbs.pcs`,
+`<name>Perf-assemble.cs`, `<name>Inv-cbs.pcs`, `<name>Inv-assemble.cs`) and its own leaf
+(`collective/rpyc/facterPerf/`, `collective/rpyc/facterInv/`; `site/rpyc/siteRegistrarsPerf/`,
+`collective/rpyc/siteRegistrarsInv/`). The Inv CBS is `induct` (no unit, often no sbom) and is walked
+after its Perf. The Materializer below is still how a Perf binds (collective: loopback; site: the site's
+network) and how a CBS refuses a branch it does not belong to; it is not how Perf and Inv are told apart.
 
 The *Materializer* is a CapabilityQualifier: the branch of the CBM tree that requests a
 materialization, `<bxo>:<realm>/<capabilityType>` (e.g. `bro_rawBisosPlatform:site/rpyc`), read from the
@@ -377,9 +388,11 @@ modelAndTerminology panel, `Materializer` and `Rpyc-Reach`; code: `bisos.capabil
 
 - Every leaf runs `<cbs> --materializer=<value> -i <verb>`; a CBS run directly has `direct` (realm
   `collective`). A CBS that declares nothing ignores it.
-- A CBS opts in: `cba_seed.setup(..., materializers={"site": "systemd", "collective": "induct"})`. Then
-  another realm is CapabilityDisqualified (a usage error), the realm's seedType decides whether units are
-  installed, and the assemble is run as `<assemble> --materializer=<value> -i fullUpdate`.
+- A CBS opts in: `cba_seed.setup(..., materializers={"site": "systemd", "collective": "systemd"})`. Then
+  another realm is CapabilityDisqualified (`cbs_qualify` says so; the leaf is skipped with status
+  `disqualified:`), the realm's seedType decides whether units are installed, and the assemble is run as
+  `<assemble> --materializer=<value> -i fullUpdate`. A CBS for one realm declares just that one
+  (`siteRegistrarsPerf-cbs.pcs`: `{"site": "systemd"}`).
 - Its assemble must accept the param: `"bisos.capability.cbaMaterializer"` in its csuList (regenerate
   `csuListProc`), and `:parsOpt "materializer"` on `fullUpdate`, `verify` and what they call; branch on
   `cbaMaterializer.realmOf(materializer)`. Never forward `--materializer` to an assemble that does not
@@ -394,9 +407,9 @@ modelAndTerminology panel, `Materializer` and `Rpyc-Reach`; code: `bisos.capabil
   sited path is regression-tested on one machine (a site store there is a bro_ whose writes `.gitignore`
   ignores, e.g. `bro_rawBisosSiteRegistrars`).
 
-Exemplars (2026-12-28): `bisos-pip/siteRegistrars/py3/bin/siteRegistrars-cbs.pcs` with
-`siteRegistrars-assemble.cs` (leaves `site/rpyc/siteRegistrars/`: the performer, and
-`collective/rpyc/siteRegistrars/`: the invokers); `bisos-pip/facter/py3/bin/facter-cbs.pcs`.
+Exemplars (2026-12-30): bisos.facter's `facterPerf-cbs.pcs` (materializers collective and site) and
+`facterInv-cbs.pcs`; bisos.siteRegistrars's `siteRegistrarsPerf-cbs.pcs` (site) and
+`siteRegistrarsInv-cbs.pcs` (collective), each with its `-assemble.cs`.
 
 ## Where it may run: the PlatformModel qualifier; units that come with packages (pkgd)
 
