@@ -128,6 +128,10 @@ commands --- =blee-panels/AI-Activity.org= "Panels Run Commands: Make Them Click
     =/bisos/pipx=), cbm-package-authorship (a withdrawn upstream asset: how to re-pin), bs-blee-emacs-server
     (anchor a dblock search on =BEGIN:=), astro-site-authorship (Rolldown's thread pool on many-CPU hosts:
     =RAYON_NUM_THREADS=), dblock-authoring (a copied file's particulars, regenerated, never edited).
+  - <2026-12-30>, later, the same session: cbm-authorship (the walk order, =cbmWalkOrder.spcs=, replaces the
+    walk-root lists; a leaf no entry covers needs one; placeholder leaves; an induct that builds artifacts:
+    the builder account, building in a copy, the ISO resolved at build time, packer's UEFI firmware on
+    Debian 13), sbom-authoring (Debian 13: packer from HashiCorp's repository, Debian's vagrant-libvirt).
 
 # Local Variables:
 # eval: (setq-local toc-org-max-depth 4)

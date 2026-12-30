@@ -36,14 +36,20 @@ When this skill and the panel differ on a definition, the panel wins: fix this s
 The layering (raw platform, generic packages as the base, `.internal` regression runs, niching and
 CapabilityBPOs later) and the catalog of planted and planned leaves with their gates are in
 `/bisos/git/bxRepos/bxGenesis/start/rawBisosCBMs/README.org`.
-When you plant a leaf or change its gate, update that README's tables and `branchesOrdered` in the
-`ftoBranchProc.spcs` of the leaf's branch (each walked directory has its own).
+When you plant a leaf or change its gate, update that README's tables, `branchesOrdered` in the
+`ftoBranchProc.spcs` of the leaf's branch (each walked directory has its own), and `cbmWalkOrder.spcs`
+when no entry of it covers the leaf yet.
 
-`sysCbmManage.cs -i fullyMaterialize` (and `fullyVerify`) walks the roots in this order:
-`collective/induct`, `collective/sysd` (`earlierWalkRoots`), `collective/hereWeb`, `pals`, then `site`,
-`collective/rpyc`, `platform` (`laterWalkRoots`), all in bisos.capability's `sysCbmManage_csu.py`. A new
-walked root (a new machinery or realm) goes into one of those lists, or it is never materialized by the
-full walk; walking from `collective/` itself does not respect `branchesOrdered`.
+**The walk order** (since 2026-12-30, bisos.capability AI-WorkPlan.org 7.1). The tree reflects
+customization domains, not run-time dependencies, so the order is stated at the tree's top:
+`sys/cbm/cbmWalkOrder.spcs` (planted with `cbmWalkOrder-seed.cs`), two lists of `entry("<path>", "<why>")`:
+`walkOrder` (materialized in order; an entry is a branch, walked in its `branchesOrdered`, or a single
+leaf; entries may repeat) and `afterVerify` (materialized again after `fullyVerify`). An entry absent on
+this platform is skipped; verify visits each leaf once. `sysCbmManage.cs -i fullyMaterialize` fails
+without the file (no fallback). A leaf in a branch no entry covers is never materialized by the full
+walk: add an entry, placed after what it needs *running* (what it needs *installed*, its sbom and
+bootstrap bring). Check with `./cbmWalkOrder.spcs -i walkOrder_list` and `-i walkOrder_leaves`.
+The earlier `earlierWalkRoots`/`laterWalkRoots` lists of `sysCbmManage_csu.py` are gone.
 
 ## The `cbmProc.spcs` file shape
 
@@ -359,7 +365,8 @@ When a new `bisos.<name>` package is added, bring it in formally, in this order:
    and ends with one line `<name> verify: ok` or `<name> verify: fail, missing ...`: `cbm_verify`
    reads that line through the leaf's `verifySpec="<name>-assemble.cs -i toolchainCheck"`.
 3. **The leaf**, as below (e.g. `collective/induct/<name>/` for a non-service package).
-4. **The records**: the catalog README's table and the branch's `branchesOrdered` (see above).
+4. **The records**: the catalog README's table, the branch's `branchesOrdered`, and a
+   `cbmWalkOrder.spcs` entry when none covers the leaf (see above).
 
 A package not yet on PyPI cannot be bootstrapped (`pp("bisos.<name>")` would fail): give the leaf
 an absolute `cbsSpec` (`/bisos/git/bxRepos/bisos-pip/<name>/py3/bin/<name>-cbs.pcs`) and no
@@ -435,6 +442,11 @@ Exemplars (2026-12-29): `bisos-pip/dockerProc/py3/bin/dockerProc-cbs.pcs` (pure,
 
 ## When authoring a NEW CBM leaf
 
+A placeholder (a capability declared, not yet specified) is a directory with a `README.org` only:
+without `cbmProc.spcs` every walk passes it by, as it passes a new realm or machinery directory that
+has no `ftoBranchProc.spcs` and is in no `branchesOrdered` or walk-order entry. List placeholders in
+the catalog's "Declared, Not Yet Specified"; check with `walkOrder_leaves` that no walk changed.
+
 Steps (in order):
 
 1. **Create the CBS first, if it doesn't exist.** A `-cbs.pcs` file that
@@ -493,6 +505,22 @@ and skips the units because the type is not `systemd`. The leaf goes under
 
 Exemplar (2026-11-01): `bisos-pip/vscodeClaude/py3/bin/vscodeClaude-cbs.pcs`,
 `vscodeClaude-assemble.cs`, leaf `collective/induct/vscodeClaude/`.
+
+**An induct that builds artifacts** (images, boxes) from a data repo. Exemplars: containerImages
+(bisos.dockerProc, `bro_dockerfiles`) and kvmImages (bisos.vagrantBaseBoxes, `bro_vagrantDebianBaseBoxes`),
+leaves under `platform/virt/induct/`.
+- The builder is the account whose store the consumer reads: rootless podman and Vagrant
+  (`~/.vagrant.d`) keep per-user stores, so build as the account that later runs the images or boxes.
+  Name it in `<name>Info.py` (`builder`); the assemble refuses any other account.
+- Build in a copy under `/bisos/var/...`, never in the data repo's clone (often a read-only anon
+  clone): tools such as packer write their output, caches (the ISO) and the artifact into their
+  working directory. Keep the path's tail if the tool parses it.
+- A distro ISO pinned to a point release rots (it moves to `archive/`): resolve the current one and its
+  checksum from the release's `SHA256SUMS` at build time and pass them as variables (`PKR_VAR_*`).
+- A data repo needed only by the assemble is cloned by it when missing, not added to the clone list.
+- "On a box only" is `platformModels=["pure", "host.kvm"]`.
+- packer-plugin-qemu's UEFI defaults are `/usr/share/OVMF/OVMF_CODE.fd` and `OVMF_VARS.fd`; Debian 13's
+  ovmf has only `OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd`: set `efi_firmware_code` and `efi_firmware_vars`.
 
 ## Supplementary groups a capability brings
 

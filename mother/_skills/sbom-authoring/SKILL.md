@@ -101,7 +101,10 @@ run. Write the text without the backslash, or make the docstring raw (`r""" #+be
 Run `apt-cache policy <pkg>` and `apt-cache search <name>` before writing the `ap()` entry.
 Before writing the checks and units around a package, look inside it without installing: in a scratch
 directory, `apt-get download <pkg>`, then `dpkg -c <pkg>_*.deb` (its binaries; `lib/systemd/system` units;
-data files) and `dpkg-deb -f <pkg>_*.deb Depends`. Found 2026-12-29: Debian 13 has no `qemu-kvm`,
+data files) and `dpkg-deb -f <pkg>_*.deb Depends`. Found 2026-12-30: Debian 13 has no `packer`
+(HashiCorp's apt repository serves trixie: `func=` source, an armored `.asc` key with `signed-by`, so no
+gpg), and `vagrant-libvirt` is a current Debian package (no `vagrant plugin install`, no libvirt-dev,
+no hold). Found 2026-12-29: Debian 13 has no `qemu-kvm`,
 `virt-customize` is in `guestfs-tools` (not `libguestfs-tools`), and libvirt 11.3 ships `libvirtd.socket`.
 
 **Check the shebang of a Python tool.** A Debian program that is a Python script starting with
