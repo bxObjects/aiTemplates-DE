@@ -132,6 +132,10 @@ commands --- =blee-panels/AI-Activity.org= "Panels Run Commands: Make Them Click
     walk-root lists; a leaf no entry covers needs one; placeholder leaves; an induct that builds artifacts:
     the builder account, building in a copy, the ISO resolved at build time, packer's UEFI firmware on
     Debian 13), sbom-authoring (Debian 13: packer from HashiCorp's repository, Debian's vagrant-libvirt).
+  - <2026-12-31> Skill edits from a session rooted at bisos-pip/av (/bx-skills-improve): cbm-authorship (an
+    artifact's users are bisos/raw's rawBuild* commands: read its plans first, verify the artifact by using it;
+    commands outside pip packages called by full path), writing-cs-commands (test bisos.b helpers through
+    the .cs, not python3 -c).
 
 # Local Variables:
 # eval: (setq-local toc-org-max-depth 4)

@@ -167,6 +167,9 @@ Key pieces of the body:
   `dblock-authoring` skill for the mechanics.
 - **Return value** — always `cmndOutcome.set(...)` on success, or
   `failed(cmndOutcome)` on error. Never `return None` and never raise.
+- **Testing a helper** --- `bisos.b` functions (e.g. `b.fp.FileParamValueReadFrom`) need the CS runtime that
+  `g_csMain` sets up: from a plain `python3 -c` they fail with `'NoneType' object has no attribute 'debug'`.
+  Test them through a command of the `.cs`.
 
 ## Outcomes, output and refusals --- what the framework does not do for you
 

@@ -521,6 +521,13 @@ leaves under `platform/virt/induct/`.
 - "On a box only" is `platformModels=["pure", "host.kvm"]`.
 - packer-plugin-qemu's UEFI defaults are `/usr/share/OVMF/OVMF_CODE.fd` and `OVMF_VARS.fd`; Debian 13's
   ovmf has only `OVMF_CODE_4M.fd` and `OVMF_VARS_4M.fd`: set `efi_firmware_code` and `efi_firmware_vars`.
+- The artifacts' users are bisos/raw's `rawBuild*` commands (`/bisos/core/raw/rebuild`): `rawBuildContainer.cs`
+  runs the images, `rawBuildGuest.cs` the boxes (guest leaves in `bro_rawBisos`). Read its AI-WorkPlan.org
+  before designing how an artifact is run: its plans are there. Verify an artifact by using it --- kvmImages
+  boots a new guest instance (`create`, `reach`, `halt`) and its verify reads `guestVerify`'s last line.
+- Call a command that no pip package installs (`/bisos/core/raw/bin`, `/bisos/core/raw/rebuild`) by its full
+  path: those directories are on PATH only in an interactive BISOS shell (bsip4 `ocp-general.sh`), and a
+  materialization may not run in one.
 
 ## Supplementary groups a capability brings
 
